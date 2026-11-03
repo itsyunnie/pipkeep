@@ -1,0 +1,88 @@
+import { test,expect } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { emptyFields } from "../lib/types";
+
+test("note capture, durable reload, field edit, search, source and deletion",async({page})=>{
+  const name=`Noodle House ${Date.now()}`;
+  await page.goto("/");
+  await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await page.getByLabel("Original note",{exact:true}).fill(`Maya: Try ${name} in Palo Alto. Their mushroom noodles are great.`);
+  await page.getByRole("button",{name:"Save original",exact:true}).click();
+  await expect(page.getByText("Original saved",{exact:true})).toBeVisible();
+  await page.getByLabel("Place or recommendation").fill(name);
+  await page.getByLabel("Recommended by",{exact:true}).fill("Maya");
+  await page.getByLabel("Location",{exact:true}).fill("Palo Alto");
+  await page.getByLabel("Category",{exact:true}).fill("Restaurant");
+  await page.getByLabel("Why keep it?",{exact:true}).fill("Mushroom noodles");
+  await page.getByRole("button",{name:"Save details",exact:true}).click();
+  await expect(page.getByText("Saved. The original is unchanged.")).toBeVisible();
+  await page.getByRole("button",{name:"Done",exact:true}).click();
+  await page.reload();
+  await page.getByRole("button",{name:new RegExp(name)}).first().click();
+  await expect(page.locator(".original-note")).toContainText("Maya: Try");
+  await page.getByLabel("Why keep it?",{exact:true}).fill("Mushroom noodles for lunch");
+  await page.getByRole("button",{name:"Save details",exact:true}).click();
+  await expect(page.getByText("Saved. The original is unchanged.")).toBeVisible();
+  await expect(page.locator(".original-note")).not.toContainText("for lunch");
+  await page.getByRole("button",{name:"Done",exact:true}).click();
+  await page.getByRole("textbox",{name:"Search recommendations"}).fill("Maya mushroom lunch");
+  await page.getByRole("button",{name:"Search",exact:true}).click();
+  await expect(page.locator(".record-grid")).toContainText(name);
+  await page.getByRole("button",{name:new RegExp(name)}).first().click();
+  await page.getByRole("button",{name:"Delete recommendation",exact:true}).click();
+  await page.getByRole("button",{name:"Delete permanently",exact:true}).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator(".record-grid")).toHaveCount(0);
+});
+
+test("screenshot capture keeps the real original and supports manual organization",async({page,request})=>{
+  // A decoder-produced image avoids relying on a hand-authored binary fixture.
+  const sharp=(await import("sharp")).default;
+  const png=await sharp({create:{width:160,height:100,channels:3,background:"#eee8f6"}}).png().toBuffer();
+  await page.goto("/");await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await page.locator("#capture-image").setInputFiles({name:"synthetic-source.png",mimeType:"image/png",buffer:png});
+  await page.getByRole("button",{name:"Save original",exact:true}).click();
+  await expect(page.getByRole("img",{name:"Original recommendation screenshot"})).toBeVisible();
+  await page.getByRole("img",{name:"Original recommendation screenshot"}).evaluate(image=>(image as HTMLImageElement).decode());
+  const src=await page.getByRole("img",{name:"Original recommendation screenshot"}).getAttribute("src");
+  const image=await request.get(src!);expect(Buffer.compare(await image.body(),png)).toBe(0);
+  await expect(page.getByText("Manual organization",{exact:false})).toBeVisible();
+  await page.getByLabel("Place or recommendation").fill("Screenshot Place");
+  await page.getByRole("button",{name:"Save details",exact:true}).click();
+  await expect(page.getByText("Saved. The original is unchanged.")).toBeVisible();
+  await page.getByRole("button",{name:"Delete recommendation",exact:true}).click();await page.getByRole("button",{name:"Delete permanently",exact:true}).click();
+  expect((await request.get(src!)).status()).toBe(404);
+});
+
+test("no model key returns a truthful error and preserves original input",async({request})=>{
+  const create=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"An original note without configured AI"}});expect(create.status()).toBe(201);
+  const {record}=await create.json();const result=await request.post(`/api/recommendations/${record.id}/process`,{data:{revision:record.revision}});
+  expect(result.status()).toBe(503);expect((await result.json()).error.code).toBe("AI_UNAVAILABLE");
+  const read=await request.get(`/api/recommendations/${record.id}`);expect((await read.json()).record.source.original_note).toBe("An original note without configured AI");
+  await request.delete(`/api/recommendations/${record.id}`);
+});
+
+test("invalid uploads and foreign origins are rejected",async({request})=>{
+  const invalid=await request.post("/api/recommendations",{multipart:{capture_id:randomUUID(),image:{name:"bad.jpg",mimeType:"image/jpeg",buffer:Buffer.from([255,216,255,0])}}});expect(invalid.status()).toBe(415);
+  const attack=await request.post("/api/recommendations",{headers:{Origin:"https://foreign.example"},data:{capture_id:randomUUID(),note:"injected"}});expect(attack.status()).toBe(403);
+});
+
+test("API prevents stale edits and preserves distinct repeated recommendations",async({request})=>{
+  const capture={capture_id:randomUUID(),note:"A friend recommended Quiet Cafe",fields:{...emptyFields(),item:"Quiet Cafe"}};
+  const a=(await (await request.post("/api/recommendations",{data:capture})).json()).record;
+  const retry=(await (await request.post("/api/recommendations",{data:capture})).json()).record;expect(retry.id).toBe(a.id);
+  const b=(await (await request.post("/api/recommendations",{data:{...capture,capture_id:randomUUID()}})).json()).record;expect(b.id).not.toBe(a.id);
+  expect((await request.patch(`/api/recommendations/${a.id}`,{data:{revision:a.revision,fields:{...capture.fields,reason:"Quiet tables"}}})).status()).toBe(200);
+  expect((await request.patch(`/api/recommendations/${a.id}`,{data:{revision:a.revision,fields:capture.fields}})).status()).toBe(409);
+  await request.delete(`/api/recommendations/${a.id}`);await request.delete(`/api/recommendations/${b.id}`);
+});
+
+test("mobile layout and keyboard dialog controls work without horizontal overflow",async({page})=>{
+  await page.setViewportSize({width:390,height:844});await page.goto("/");
+  await expect(page.getByRole("heading",{level:1})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toBeFocused();
+});

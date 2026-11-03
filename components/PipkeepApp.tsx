@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowUpRight, Bookmark, Check, ChevronRight, FolderHeart, Inbox, LoaderCircle, MapPin, Plus, Search, ShieldCheck, X } from "lucide-react";
+import type { AppConfig, Recommendation, SearchResponse } from "@/lib/types";
+import { api, errorMessage, jsonBody } from "./api";
+import { CaptureDialog } from "./CaptureDialog";
+import { RecordCard } from "./RecordCard";
+import { RecordDialog } from "./RecordDialog";
+
+function Pipmark() {
+  return <svg className="pipmark" viewBox="0 0 40 44" fill="none" aria-hidden="true"><path d="M8 7a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v33L20 32 8 40V7Z" fill="currentColor" /><path d="M15 12h10M15 18h6" stroke="white" strokeWidth="2.5" strokeLinecap="round" /><circle cx="28" cy="29" r="8" fill="#DCE8BC" /><path d="m25 29 2 2 4-4" stroke="#42522C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+export function PipkeepApp() {
+  const [items, setItems] = useState<Recommendation[]>([]);
+  const [config, setConfig] = useState<AppConfig | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [view, setView] = useState<"library" | "inbox">("library");
+  const [category, setCategory] = useState("");
+  const [query, setQuery] = useState("");
+  const [activeQuery, setActiveQuery] = useState("");
+  const [searchResult, setSearchResult] = useState<SearchResponse | null>(null);
+  const [searchError, setSearchError] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [version, setVersion] = useState(0);
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const [selected, setSelected] = useState<Recommendation | null>(null);
+  const [notice, setNotice] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  async function load() {
+    setLoading(true); setError("");
+    try {
+      const [records, settings] = await Promise.all([api<{ items: Recommendation[] }>("/api/recommendations"), api<AppConfig>("/api/config")]);
+      setItems(records.items); setConfig(settings);
+    } catch (error) { setError(errorMessage(error)); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    if (!activeQuery) { setSearchResult(null); setSearchError(""); setSearching(false); return; }
+    let cancelled = false;
+    setSearching(true); setSearchError("");
+    api<SearchResponse>("/api/search", { method: "POST", ...jsonBody({ query: activeQuery, ...(category ? { category } : {}) }) })
+      .then(result => { if (!cancelled) setSearchResult(result); })
+      .catch(error => { if (!cancelled) { setSearchResult(null); setSearchError(errorMessage(error)); } })
+      .finally(() => { if (!cancelled) setSearching(false); });
+    return () => { cancelled = true; };
+  }, [activeQuery, category, version]);
+
+  function changeView(next: "library" | "inbox") { setView(next); setQuery(""); setActiveQuery(""); setCategory(""); }
+  function search(event: FormEvent) { event.preventDefault(); setView("library"); setActiveQuery(query.trim()); setVersion(value => value + 1); }
+  function clearSearch() { setQuery(""); setActiveQuery(""); searchInput.current?.focus(); }
+  function upsert(record: Recommendation) { setItems(current => [record, ...current.filter(item => item.id !== record.id)].sort((a, b) => b.created_at.localeCompare(a.created_at))); setVersion(value => value + 1); }
+  const inboxCount = items.filter(item => item.status !== "ready").length;
+  const categories = [...new Set(items.map(item => item.fields.category).filter((value): value is string => !!value))].sort();
+  const visible = items.filter(item => (!category || item.fields.category === category) && (view !== "inbox" || item.status !== "ready"));
+  const displayed = activeQuery ? (searchResult?.results.map(hit => hit.record) ?? []) : visible;
+  const isBusy = loading || searching;
+
+  return <div className="app-shell">
+    <a className="skip-link" href="#main-content">Skip to recommendations</a>
+    <aside className="sidebar">
+      <a href="/" className="brand" aria-label="Pipkeep home"><Pipmark /><span>pipkeep<span className="brand-dot">.</span></span></a>
+      <p className="brand-description">Good places.<br />People you trust.</p>
+      <nav aria-label="Main navigation" className="main-nav"><button type="button" className={view === "library" ? "nav-item active" : "nav-item"} aria-current={view === "library" ? "page" : undefined} onClick={() => changeView("library")}><Bookmark size={19} />Your library<span className="nav-count">{items.length}</span></button><button type="button" className={view === "inbox" ? "nav-item active" : "nav-item"} aria-current={view === "inbox" ? "page" : undefined} onClick={() => changeView("inbox")}><Inbox size={19} />To organize{inboxCount > 0 && <span className="nav-count">{inboxCount}</span>}</button></nav>
+      <div className="sidebar-note"><div className="little-book" aria-hidden="true"><Bookmark size={28} /></div><p>“What was that place<br />you told me about?”</p><span>Keep the answer here.</span></div>
+      <div className="local-status"><ShieldCheck size={17} /><div><strong>Saved on this computer</strong><span>Local alpha · no account needed</span></div></div>
+    </aside>
+    <div className="main-shell">
+      <header className="topbar"><div className="breadcrumb"><FolderHeart size={17} /><span>My collection</span><ChevronRight size={14} /><span>{view === "inbox" ? "To organize" : "Library"}</span></div><span className="alpha-badge">Local alpha</span></header>
+      <main id="main-content" className="main-content">
+        <div className="page-heading"><div><h1>{view === "inbox" ? "A few details to keep." : "Your little book of good places."}</h1><p>{view === "inbox" ? "The originals are safe. Add what you know, whenever you’re ready." : "Recommendations from your people, with the original story attached."}</p></div><button className="button button-primary add-button" type="button" onClick={() => setCaptureOpen(true)}><Plus size={18} />Add recommendation</button></div>
+        <form className="search-bar" onSubmit={search} role="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="library-search">Search recommendations</label><input ref={searchInput} id="library-search" name="query" value={query} onChange={event => setQuery(event.target.value)} placeholder="A place, a person, something you remember…" maxLength={500} />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}<button type="submit" className="search-button" disabled={searching}>{searching ? <LoaderCircle size={18} className="spin" /> : "Search"}</button></form>
+        <div className="search-explainer"><span>Search the words in your saved notes and details.</span><span>Keyword search</span></div>
+        <div className="library-toolbar"><div className="category-filters" role="group" aria-label="Filter by category"><button type="button" className={`filter-chip ${!category ? "selected" : ""}`} onClick={() => setCategory("")} aria-pressed={!category}>All places</button>{categories.map(value => <button key={value} type="button" className={`filter-chip ${category === value ? "selected" : ""}`} onClick={() => setCategory(value)} aria-pressed={category === value}>{value}</button>)}</div><span className="record-count">{!isBusy && `${displayed.length} ${displayed.length === 1 ? "recommendation" : "recommendations"}`}</span></div>
+
+        {error && <div className="page-error" role="alert"><p>{error}</p><button type="button" className="button button-secondary" onClick={load}>Try again</button></div>}
+        {searchError && <div className="page-error" role="alert"><p>{searchError}</p><button type="button" className="button button-secondary" onClick={() => setVersion(value => value + 1)}>Retry search</button></div>}
+        {activeQuery && !searching && !searchError && <div className="search-summary" role="status"><p>Results for <strong>“{activeQuery}”</strong>{searchResult?.outcome === "partial" && " · Some words matched"}</p><button className="text-link" type="button" onClick={clearSearch}>Back to all recommendations</button></div>}
+        {activeQuery && searchResult?.degraded && !searching && <div className="incomplete-notice"><Inbox size={18} /><p>Some saved sources still need organizing, so these results may be incomplete.</p><button type="button" className="text-link" onClick={() => changeView("inbox")}>Review sources</button></div>}
+        <div aria-busy={isBusy}>
+          {isBusy ? <div className="loading-state" role="status"><LoaderCircle size={25} className="spin" /><span>{searching ? "Looking through your recommendations…" : "Opening your library…"}</span></div> : !error && !searchError && displayed.length > 0 ? <div className="record-grid">{displayed.map(record => <RecordCard key={record.id} record={record} hit={activeQuery ? searchResult?.results.find(hit => hit.record.id === record.id) : undefined} onOpen={() => setSelected(record)} />)}</div> : !error && !searchError ?
+            <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="illustration-note"><span /><span /><span /><Bookmark size={29} /></span><span className="illustration-pin"><MapPin size={24} /></span></div><h2>{activeQuery ? searchResult?.outcome === "unavailable" ? "These sources need a little context." : "No matching recommendations yet." : category ? "Nothing in this category yet." : view === "inbox" ? "Everything has its place." : "The next great place starts with a friend."}</h2><p>{activeQuery ? searchResult?.outcome === "unavailable" ? "Organize your saved sources first, then try searching again." : "Try a name, a location or a word from the original note. This alpha matches saved words, not meanings." : category ? "Choose another category or save a recommendation here." : view === "inbox" ? "Your saved recommendations are organized and ready to find." : "Save a note or screenshot now. Remember the details later."}</p>{activeQuery ? <button type="button" className="button button-secondary" onClick={clearSearch}>Clear search</button> : category ? <button type="button" className="button button-secondary" onClick={() => setCategory("")}>Show all places</button> : view === "inbox" ? <button type="button" className="button button-secondary" onClick={() => changeView("library")}>Open your library</button> : <button type="button" className="button button-primary" onClick={() => setCaptureOpen(true)}><Plus size={18} />Keep your first recommendation</button>}</div> : null}
+        </div>
+        {!loading && items.some(item => item.is_sample) && <p className="sample-disclosure">Cards marked “Sample” use fictional recommendations for this demo.</p>}
+        <footer className="library-footer"><Bookmark size={15} /><span>Keep the source. Remember the good stuff.</span>{inboxCount > 0 && view !== "inbox" && <button type="button" className="text-link" onClick={() => changeView("inbox")}>{inboxCount} to organize <ArrowUpRight size={14} /></button>}</footer>
+      </main>
+    </div>
+    {notice && <div className="toast" role="status"><Check size={17} />{notice}<button type="button" className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice("")}><X size={15} /></button></div>}
+    {captureOpen && <CaptureDialog onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setNotice("Original saved. Add the details you want to remember."); }} />}
+    {selected && <RecordDialog key={selected.id} initial={selected} config={config} onClose={() => setSelected(null)} onChange={upsert} onDelete={id => { setItems(current => current.filter(item => item.id !== id)); setSelected(null); setVersion(value => value + 1); setNotice("Recommendation and original deleted."); }} />}
+  </div>;
+}

@@ -1,0 +1,84 @@
+# Pipkeep
+
+A local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. This is working local software: captures are saved to SQLite and private source files, not browser mock data.
+
+## Run on this computer
+
+From this folder:
+
+```sh
+./run.sh install --frozen-lockfile
+./run.sh seed
+./run.sh dev
+```
+
+Open http://127.0.0.1:3000. The launcher finds the bundled Node/pnpm on this machine if they are not on PATH. Other computers need Node.js 22.13+ and pnpm. Dependencies are locked in `pnpm-lock.yaml`. Seeding adds seven **fictional, labeled samples** and preserves existing records; omit it for an empty library.
+
+For the optimized build:
+
+```sh
+./run.sh build
+./run.sh start
+```
+
+Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The app intentionally listens only on 127.0.0.1 and does not implement production login or multi-user authorization. Do not expose this Alpha through a public tunnel or deploy its local database to an ephemeral host.
+
+## Demo walkthrough
+
+1. Click **Add recommendation**. Paste an original note or attach a real JPG/PNG (maximum 10 MB and 16 million pixels).
+2. Click **Save original**. The source is already durable before any organization or model request.
+3. Enter a place name and any known recommender, location, category and reason. Unknown values stay blank/null. Click **Save details**.
+4. Close the dialog and refresh. The record persists. Search for words in the saved source or fields, e.g. `Maya noodles`, and reopen its original.
+5. Change the details and verify the source remains unchanged. **Delete recommendation** removes the record and original after confirmation.
+
+The library includes unorganized captures; **To organize** filters them. Only confirmed/positive organized records are searchable. Partial keyword matches say which terms were not found. Pending/unclassified sources mark results incomplete, including category-filtered searches.
+
+## Actual Alpha scope
+
+| Working and verified | Remaining / unverified |
+|---|---|
+| Persistent note and screenshot capture; immutable source | Supabase Auth, user isolation/RLS and cloud Storage |
+| Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
+| Source-backed keyword close/partial/no-result search | Live model account, model comparison and extraction quality |
+| Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
+| Responsive desktop/mobile UI; keyboard dialogs | Public deployment and actual teammate PR review |
+| Optional real OpenAI adapter and SDK-mocked tests | Real OpenAI calls have **not** been performed |
+
+The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
+
+## Optional model connection
+
+Copy `.env.example` to `.env.local` locally, set `OPENAI_API_KEY` without posting it to chat or committing it, then restart. `OPENAI_MODEL` defaults to the specification's `gpt-5.4-mini-2026-03-17`. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+
+The optional adapter uses actual Responses structured outputs, nullable fields, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. A key/configuration alone does not establish quality: live integration and held-out evaluation remain separate tasks.
+
+## Checks
+
+```sh
+./run.sh typecheck
+./run.sh test:coverage
+./run.sh test:e2e
+./run.sh build
+```
+
+Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh database under `/tmp/pipkeep-e2e-*`; they do not delete your demo data. If Chrome is unavailable, install it or adapt the Playwright browser configuration. Coverage measures `lib/` unit-test code only, not UI coverage or model quality. See `docs/validation.md` for observed results and limits.
+
+## Project map
+
+- `app/api/`: HTTP validation and API routes.
+- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup.
+- `lib/search.ts`: deterministic normalized keyword ranking.
+- `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
+- `components/`: library, capture and record dialogs.
+- `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.
+- `docs/evidence/`: actual screenshots from the running app; all example recommendations are synthetic.
+- `docs/backlog.*`: exported native Notion task board and its links.
+- `docs/ai-development-log.md`: actual prompts, review findings, corrections and validation boundaries.
+
+The live [Notion backlog](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) contains task descriptions, statuses, priorities, suggested human assignees, acceptance criteria and evidence. It is private; repository exports keep the task details reviewable without account access. Human review stays Pending until actually performed.
+
+## API notes
+
+Contracts are in `docs/superpowers/specs/2026-11-02-alpha-design.md` and `lib/types.ts`. An original is returned as a retained note or `/api/recommendations/{id}/source`; private filesystem paths are not exposed. Each edit requires the returned revision. Image bytes must pass a full decoder before persistence. Keys and raw provider exceptions never appear in client responses.
+
+Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [specified model](https://developers.openai.com/api/docs/models/gpt-5.4-mini). These references do not represent live account validation.

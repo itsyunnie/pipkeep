@@ -1,0 +1,37 @@
+# AI-assisted development evidence - 2 November 2026
+
+This is a factual record of the current Codex session. It is not a retrospective claim that either teammate independently implemented or reviewed the code. Human acceptance and teammate review are still pending.
+
+## Context and task translation
+
+User instruction (verbatim): "什么都没有，现在就是要由你来开始先建立这个本地运行的 demo，然后把所有的事情都完成。也就是说整个流程都会通过你来完成，所以我需要你有非常明确的步骤，和符合作业要求的内容，然后把这个事情做完。"
+
+Inputs supplied to implementation: the approved full Technical Specification, Alpha guidance, scoped design/plan, AGENTS.md, shared TypeScript types and explicit endpoint contracts. The Alpha guidance requires a working demo with screenshots/video, an actual task-management backlog, and reflection on AI coding-tool use.
+
+Scope decision: no external credentials or code existed. Build a genuine local workflow with SQLite, immutable files, manual organization and keyword search, while isolating optional model integration and tracking cloud capabilities as unfinished. This kept the demo independently usable without fabricated AI outputs.
+
+## Real worker instructions (excerpts from this session)
+
+Frontend task: "只负责 app/layout.tsx app/page.tsx app/globals.css components/**；不要改package/lib/API/docs。API由主agent实现，合同写在design。"
+
+Provider task: "主用户无APIkey，不可虚构livevalidation。模型坚持spec gpt-5.4-mini-2026-03-17 ... 无key抛明确错误 ... 不返回假结果。"
+
+Independent review task: "重点找会阻止演示/数据安全的具体bug：真实持久化、保存原始来源、revision并发、delete/late writes、图片验证、localorigin、schema/接口一致、错误source留存。不提出超出Alphascope的生产平台需求。"
+
+The work was divided by file ownership: frontend, extraction adapter, task-management board, and backend/review. A shared contract limited conflicting assumptions. Codex implemented the product and generated tests; test authorship is therefore AI-assisted throughout, not an AI-versus-human experiment.
+
+## Observed failures and revisions
+
+1. The initial image validator checked file signatures only. Independent review reproduced a four-byte JPEG being accepted. Validation now fully decodes through Sharp, checks actual type and caps pixel count before saving; 10 dedicated regression tests cover real PNG/JPEG and invalid inputs.
+2. Category-filtered search initially removed unclassified captures before checking completeness. That could report a confident no-answer despite unseen sources. The completeness check now includes unclassified pending records, with a regression test.
+3. Frontend and extraction short-field limits initially differed from the API's 200-character limit. Review aligned short fields to 200, reason to 2,000, and note to 12,000 characters.
+4. A sample 1-pixel PNG fixture turned out to be undecodable. Browser uploads now use decoder-generated real fixtures; the store fixture was replaced with valid PNG bytes.
+5. The first screenshot attempt ran before seeding completed and timed out. The source-detail screenshot initially captured before the image finished loading. Evidence capture now waits for existing records and image.decode(), then captures real viewport/dialog images.
+6. Local sandbox restrictions prevented the tsx CLI's IPC socket. The seed command was changed to `node --import tsx`, which completed without that socket. Local HTTP/browser processes were run with the required tool permissions.
+7. The first extraction test failure was a case-sensitive prompt-string assertion, not an API defect. The assertion was corrected to check the intended constraint; this illustrates why a failing AI-generated test also needs interpretation.
+
+## What helped, and what is not yet measured
+
+Parallel code generation produced UI and provider work against a shared contract while backend work proceeded. Independent review found defects that the first 49 passing tests missed; after corrections, 60 unit tests passed. Six browser/HTTP scenarios exercised the real local app, including upload and mobile keyboard behavior. This is evidence of useful review and regression testing, not a measured claim about hours saved or superior AI test quality.
+
+Formal AI-authored versus human-authored test comparison, actual teammate PR review, model quality/cost/latency comparison, user study and held-out retrieval evaluation remain future work. The provider tests mock the SDK; no API key was available and no live inference occurred.
