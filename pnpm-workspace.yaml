@@ -1,0 +1,3 @@
+# Required by the locked test/build toolchain. Other dependency scripts remain unapproved.
+allowBuilds:
+  esbuild: true

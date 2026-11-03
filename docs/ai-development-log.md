@@ -35,3 +35,11 @@ The work was divided by file ownership: frontend, extraction adapter, task-manag
 Parallel code generation produced UI and provider work against a shared contract while backend work proceeded. Independent review found defects that the first 49 passing tests missed; after corrections, 60 unit tests passed. Six browser/HTTP scenarios exercised the real local app, including upload and mobile keyboard behavior. This is evidence of useful review and regression testing, not a measured claim about hours saved or superior AI test quality.
 
 Formal AI-authored versus human-authored test comparison, actual teammate PR review, model quality/cost/latency comparison, user study and held-out retrieval evaluation remain future work. The provider tests mock the SDK; no API key was available and no live inference occurred.
+
+## GitHub and teammate handoff — 3 November 2026
+
+User instruction: "你可以新建一个repository作为这个project的repo". The teammate's request was to share code through GitHub, receive collaborator access and independently run/test it using README instructions. The user supplied the GitHub username separately.
+
+Codex audited the handoff and delegated an independent read-only review. The review identified that README depended on the original machine's launcher and the browser-test server used a Unix shell script and `/tmp`. The handoff now documents standard pnpm setup, pins the tested toolchain and uses a Node server command plus the OS temporary directory. A teammate checklist and PR template describe actual testing/review evidence; neither records a human contribution as completed.
+
+A fresh source-only installation caught a real failure that the already-installed project concealed: pnpm rejected an unapproved esbuild install script. A narrow project-level esbuild permission fixed it. A second fresh copy passed frozen installation, seeding, typecheck, 60 unit tests, 6 browser scenarios and the production build. This check reused the same macOS host and package cache; it does not establish Windows compatibility or replace the teammate's independent testing. No model calls were made.

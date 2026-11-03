@@ -18,3 +18,11 @@ Unit-only checks additionally close/reopen the SQLite database, reject expired/s
 Not verified: real OpenAI service access/output quality, Supabase/RLS, cross-device access, cloud hosting, semantic retrieval, full formal evaluation, user study or actual human teammate review. No score or target from the final specification is claimed as achieved by the local test counts.
 
 Reproduce with README commands. Reports under `coverage/` and `playwright-report/` are local generated outputs; evidence PNGs under `docs/evidence/` are included in version control. Test data is synthetic and isolated from `.data/`.
+
+## Clean handoff check — 3 November 2026
+
+Copied only publishable source/documentation into a new temporary directory with no `node_modules`, build output, local records or `.env.local`. Used Node 24.22.1 and pnpm 11.25.0 on the same macOS host. Dependencies were installed from the frozen lockfile using pnpm's package cache; this is a clean project installation, not a second person's machine or an empty package-cache test.
+
+The first install failed with `ERR_PNPM_IGNORED_BUILDS` for esbuild 0.28.2. Added a project `allowBuilds` entry for esbuild only, then repeated with another fresh source copy. The frozen install succeeded, seeding created seven labeled samples, typecheck passed, all 60 unit tests and 6 browser scenarios passed, and the production build succeeded. Library coverage remained 96.89% lines and 89.62% branches. The new browser-test launcher used Node directly and the OS temporary directory, without `run.sh`.
+
+Windows execution, independent teammate installation, human review and live model/cloud integration remain unverified. README and `docs/TEAMMATE_HANDOFF.md` give the teammate a reproducible check and a results template.

@@ -2,9 +2,28 @@
 
 A local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. This is working local software: captures are saved to SQLite and private source files, not browser mock data.
 
-## Run on this computer
+## First-time setup on your computer
 
-From this folder:
+Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download). The tested version is **Node 24.22.1**, recorded in `.nvmrc`; the minimum is 22.13.0. Use **pnpm 11.25.0**, pinned in `package.json`, to reproduce the lockfile. If you use nvm, run `nvm install` and `nvm use` inside the cloned folder.
+
+The repository's `pnpm-workspace.yaml` permits the locked esbuild dependency's installation script, which the test/build toolchain needs. You should not need to approve all dependency scripts manually.
+
+Accept the GitHub collaborator invitation and sign in with your own GitHub account before cloning this private repository. Use these commands in a macOS/Linux terminal or Windows PowerShell with Git and Node on PATH; Windows execution has not yet been independently verified:
+
+```sh
+npm install --global pnpm@11.25.0
+git clone https://github.com/itsyunnie/pipkeep.git
+cd pipkeep
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+pnpm seed
+pnpm dev
+```
+
+Open **http://127.0.0.1:3000**. **No API key, Supabase project, or `.env.local` is needed** for the manual Alpha. Seeding adds seven **fictional, labeled samples** and preserves existing records; omit `pnpm seed` for an empty library. Each computer has its own local library; GitHub shares code, not saved recommendations.
+
+For this original Codex computer, the convenience launcher can locate its bundled Node/pnpm:
 
 ```sh
 ./run.sh install --frozen-lockfile
@@ -12,16 +31,16 @@ From this folder:
 ./run.sh dev
 ```
 
-Open http://127.0.0.1:3000. The launcher finds the bundled Node/pnpm on this machine if they are not on PATH. Other computers need Node.js 22.13+ and pnpm. Dependencies are locked in `pnpm-lock.yaml`. Seeding adds seven **fictional, labeled samples** and preserves existing records; omit it for an empty library.
-
 For the optimized build:
 
 ```sh
-./run.sh build
-./run.sh start
+pnpm build
+pnpm start
 ```
 
 Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The app intentionally listens only on 127.0.0.1 and does not implement production login or multi-user authorization. Do not expose this Alpha through a public tunnel or deploy its local database to an ephemeral host.
+
+After the first run, follow the [teammate test and contribution guide](docs/TEAMMATE_HANDOFF.md). If a command is not found, reopen the terminal after installing its prerequisite. On Windows, if PowerShell blocks an npm/pnpm `.ps1` launcher, use `npm.cmd` / `pnpm.cmd` instead. If port 3000 is occupied, stop your previous Pipkeep terminal with Ctrl-C before restarting. Install Google Chrome only if you want to run the automated browser tests below; it is not required to browse the app.
 
 ## Demo walkthrough
 
@@ -55,13 +74,13 @@ The optional adapter uses actual Responses structured outputs, nullable fields, 
 ## Checks
 
 ```sh
-./run.sh typecheck
-./run.sh test:coverage
-./run.sh test:e2e
-./run.sh build
+pnpm typecheck
+pnpm test:coverage
+pnpm test:e2e
+pnpm build
 ```
 
-Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh database under `/tmp/pipkeep-e2e-*`; they do not delete your demo data. If Chrome is unavailable, install it or adapt the Playwright browser configuration. Coverage measures `lib/` unit-test code only, not UI coverage or model quality. See `docs/validation.md` for observed results and limits.
+On the original Codex computer, replace `pnpm` with `./run.sh` if needed. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality. See `docs/validation.md` for observed results and limits.
 
 ## Project map
 
