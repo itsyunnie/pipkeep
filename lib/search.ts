@@ -2,7 +2,21 @@ import type { Recommendation, SearchResponse, SearchHit } from "./types";
 const stopwords=new Set("a an the and or for to in of at on with is was were that this it i my me you your please find remember recommended recommendation recommended restaurant restaurants place places near by who what where from".split(" "));
 export function normalize(text:string):string{return text.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase().replace(/[^\p{L}\p{N}\s]/gu," ").replace(/\s+/g," ").trim();}
 export function queryTerms(query:string):string[]{return [...new Set(normalize(query).split(" ").filter(t=>t&&!stopwords.has(t)))];}
-function contains(text:string,term:string):boolean{return /[\u3000-\u9fff]/.test(term)?text.includes(term):text.split(" ").includes(term);}
+// Light English stemming so "croissant" finds "croissants" and "bakeries" finds "bakery".
+// Deliberately conservative: only plural endings, never prefixes, so "nood" still does not match "noodles".
+export function stem(word:string):string{
+  if(word.length<=3)return word;
+  if(word.endsWith("ies")&&word.length>4)return word.slice(0,-3)+"y";
+  if(/(sh|ch|x|z|ss)es$/.test(word))return word.slice(0,-2);
+  if(word.endsWith("ss"))return word;
+  if(word.endsWith("s"))return word.slice(0,-1);
+  return word;
+}
+function contains(text:string,term:string):boolean{
+  if(/[\u3000-\u9fff]/.test(term))return text.includes(term);
+  const wanted=stem(term);
+  return text.split(" ").some(word=>word===term||stem(word)===wanted);
+}
 export function rankRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
   const scoped=records.filter(r=>!category||normalize(r.fields.category||"")===normalize(category));
   // An unclassified capture may belong to the selected category once reviewed.
