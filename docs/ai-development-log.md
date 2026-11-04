@@ -45,3 +45,20 @@ Codex audited the handoff and delegated an independent read-only review. The rev
 A fresh source-only installation caught a real failure that the already-installed project concealed: pnpm rejected an unapproved esbuild install script. A narrow project-level esbuild permission fixed it. A second fresh copy passed frozen installation, seeding, typecheck, 60 unit tests, 6 browser scenarios and the production build. This check reused the same macOS host and package cache; it does not establish Windows compatibility or replace the teammate's independent testing. No model calls were made.
 
 Created the private [GitHub repository](https://github.com/itsyunnie/pipkeep), uploaded the original Alpha commit plus the handoff changes to `main`, and verified the remote files and default branch. Sent a write-access invitation to the user-supplied teammate account `yuxuanx-rain`; the invitation was still pending acceptance when checked. No human PR review was created or marked complete.
+
+## Backlog cleanup and first pull requests — 3 November 2026
+
+Tool: Claude Code (Opus), driven by Yuxuan Xia. Codex had produced the Alpha; this session checked it against the course requirements before the Nov 5 submission.
+
+User instruction (verbatim excerpt): "然后notion的任务表你看看拆分的是否合理吧，而且要像人真实写的，别全是ai痕迹，clean version" and later "也要保证我们做的这个产品本身它是符合要求的……是否有什么可以 improve 的地方。"
+
+What was done, in order:
+
+1. Read the Final Project description, the Alpha/Tech Spec/Proposal guidance docs, the graded Proposal and Tech Spec, and the Alpha draft. Re-ran the clone from scratch: `pnpm install --frozen-lockfile`, typecheck, 60 unit tests and 6 browser tests pass.
+2. Reorganized the Notion board from 15 to 20 tasks: the Final work was one task per area (cloud, retrieval, evaluation, delivery) and is now split into login, cloud storage, semantic search, evaluation, real-example extraction test, CI, deployment, user testing, report/demo. Task text was rewritten in plain language; owners follow the Technical Spec split.
+3. Walked through the running Alpha and probed search with partial-memory queries. Found that `croissant` does not match `croissants` and `noodle` only partially matches `noodles` (exact whole-word matching). Typos and synonyms also miss; those are left for semantic search (PIP-13).
+4. Opened GitHub issues #1–#13 for the open PIP tasks and the search bug, then three pull requests: CI workflow (PIP-18), singular/plural matching in keyword search (PIP-05, +2 tests, 62 passing), and this documentation sync (PIP-11).
+
+What the tool got wrong or needed correcting: the first Team-roles wording for the Alpha report was too detailed (who ran what on whose machine) and was cut back to the task-board split at the user's request. Editing Notion as a workspace guest meant blocks could not be deleted, only emptied; one stray keystroke landed in a task's Assignee field and was fixed by hand.
+
+Human review of these pull requests is still pending until the teammate has actually reviewed them.

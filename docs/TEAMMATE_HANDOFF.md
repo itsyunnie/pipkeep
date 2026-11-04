@@ -21,7 +21,7 @@ Save observations in a GitHub issue with: commit, OS/tool versions, steps, expec
 
 ## Real collaboration from this point onward
 
-1. Agree who owns a small task and update its assignee/status in the backlog. Current assignments are proposed responsibilities until the team confirms them.
+1. Pick a task from the backlog (each open task has a GitHub issue with the same PIP number) and keep its status current.
 2. Start from updated `main` and create a task branch, for example `git switch -c codex/pip-07-live-extraction`.
 3. Make the change, run relevant checks and commit it under your own GitHub identity. State where Codex assisted and what you personally verified.
 4. Push the branch and open a pull request to `main`. Fill in the included PR template with the task link, changed behavior, actual checks and open limitations.

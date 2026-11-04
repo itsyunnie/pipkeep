@@ -94,7 +94,7 @@ On the original Codex computer, replace `pnpm` with `./run.sh` if needed. Browse
 - `docs/backlog.*`: exported native Notion task board and its links.
 - `docs/ai-development-log.md`: actual prompts, review findings, corrections and validation boundaries.
 
-The live [Notion backlog](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) contains task descriptions, statuses, priorities, suggested human assignees, acceptance criteria and evidence. It is private; repository exports keep the task details reviewable without account access. Human review stays Pending until actually performed.
+The live [Notion backlog](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) has 20 tasks (PIP-01 to PIP-20) with description, status, priority, assignee, acceptance criteria and evidence. Anyone with the link can view it; `docs/backlog.csv` and `docs/backlog.json` are exports of the same board. Open tasks also have a GitHub issue with the same PIP number, and changes land through pull requests reviewed by the other teammate.
 
 ## API notes
 

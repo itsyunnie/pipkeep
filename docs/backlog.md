@@ -7,22 +7,20 @@ The source of truth is the native Notion task database. This repository copy is 
 - Native board view ID: `view://40dd431d-253c-812a-927b-000cc6652885`
 - Native Alpha table view ID: `view://40dd431d-253c-8105-a03b-000c74da3097`
 
-## Verified snapshot — 2 November 2026
+## Snapshot — 3 November 2026
 
-10 Done; 1 In Progress; 4 To Do. All 15 tasks have Title, Description, Status, Priority, Assignee, acceptance criteria, evidence, milestone, implementation mode, and human-review status.
+20 tasks: 8 Done, 3 In Progress, 9 To Do. Every task has Title, Description, Status, Priority, Assignee, Milestone (Alpha or Final), acceptance criteria and evidence.
 
-Done: reproducible local setup/README handoff, durable local storage/source preservation, note and screenshot capture, manual organization/edit/delete, keyword retrieval/source inspection, responsive UI, automated Alpha QA, five screenshots of the running application, task-board/agent-log handoff, and the two-page Alpha report with factual AI development reflection.
+Alpha (PIP-01 to PIP-11): local setup, saving records with their originals, capture, edit/delete, keyword search, responsive UI, the optional model adapter and the test suite are Done. Demo screenshots, the Alpha report and this board are In Progress until the Nov 5 submission.
 
-In Progress: optional OpenAI adapter (19 SDK-mocked tests passed, live provider unverified). The Alpha report, AI development log and validation record are complete; the report PDF has been checked as two pages with no clipping. Supabase, semantic retrieval, complete held-out evaluation, and final deployment/delivery remain To Do.
+Final (PIP-12 to PIP-20): login and user data, semantic search, model and search evaluation, final report and demo, cloud storage, real-example extraction test, CI, deployment and user testing. All To Do; each has a GitHub issue with the same PIP number.
 
-Verified development checks: 60 unit tests, 6 Playwright tests, typecheck, and production build passed. These are software checks; they are not the specification's 60-source/60-query quality evaluation. No live model-quality result, cloud-account integration, deployment, or human review is claimed.
+Development checks on Nov 3 (fresh clone): typecheck, 60 unit tests, 6 Playwright tests and production build pass. These are software checks, not the 60-source/60-query quality evaluation from the spec, which is PIP-14.
 
 ## Ownership
 
-Assignees are proposed responsibilities for Yiyun Yu and Yuxuan Xia. They do not imply completed human implementation or review. Codex assists implementation, and Human review stays Pending until actually performed. The workspace is private; no collaborator has been notified or shared into it.
+Yiyun Yu owns UX and core application development (interface, capture, CRUD). Yuxuan Xia owns search, extraction, QA and evaluation. Cloud integration and final delivery are shared. Implementation uses Codex and Claude Code; the task owner reviews what the tools produce, and the other teammate reviews the pull request. The Human review field on each task stays Pending until that review has actually happened.
 
-## Updating and submission evidence
+## Updating
 
-Move a task to Done only after its acceptance criteria have been checked and Evidence records the actual commands, screenshots, or other results. Refresh `backlog.json` and `backlog.csv` after status changes.
-
-For submission, include the real Notion database link and a clearly labeled export/snapshot if the native board cannot be captured. A private link does not guarantee grader access. Do not describe a rendered export as a native Notion screenshot.
+Move a task to Done only after its acceptance criteria have been checked and Evidence records the actual commands, screenshots, PR links or other results. Refresh `backlog.csv` and `backlog.json` after status changes. The board is viewable by anyone with the link.

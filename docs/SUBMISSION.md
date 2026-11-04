@@ -14,10 +14,10 @@ Due in the supplied course guidance: Thursday, November 5, 2026 at 11:59pm. Foll
 - `ai-development-log.md` and `validation.md`: actual instructions, failures/fixes, tests and limits.
 - Live task board: https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204
 
-The Notion page and Google Doc remain private. A reader without permission can still review the exported PDF/CSV; grant the intended grader access if submitting the private links rather than the files. No public sharing or course submission has been performed.
+The Notion board is viewable by anyone with the link. The Google Doc is shared with both teammates; share it with the grader if submitting the link rather than the PDF. No course submission has been performed yet.
 
 ## Team review before submission
 
-Confirm the proposed Yiyun Yu/Yuxuan Xia task ownership and review the demo/report. Do not claim a teammate code review that has not occurred; the board explicitly records Human review as Pending. The actual local Alpha is complete for its stated scope, while the live model connection, cloud service, semantic retrieval and final evaluation remain documented future tasks.
+Task ownership follows the Technical Spec (Yiyun: UX and core app; Yuxuan: search, extraction, QA, evaluation; cloud and final delivery shared). Do not claim a teammate code review that has not occurred; the board records Human review per task. The local Alpha is complete for its stated scope, while the live model connection, cloud service, semantic retrieval and final evaluation remain documented future tasks.
 
 The localhost URL works only on the computer running the app. It is a demo launch address, not a public deployment link. See the root README for repeatable launch and test commands.
