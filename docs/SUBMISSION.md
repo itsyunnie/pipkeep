@@ -9,7 +9,7 @@ Due in the supplied course guidance: Thursday, November 5, 2026 at 11:59pm. Foll
 
 ## Supporting evidence
 
-- `backlog.csv`: all 15 actual Notion tasks, including full descriptions, status, priority, assignee, acceptance criteria and evidence. The PDF includes a compact snapshot.
+- `backlog.csv` and `backlog.json`: all 20 Notion tasks with description, status, priority, assignee, acceptance criteria and evidence. The PDF shows the first 15 as a compact snapshot.
 - `evidence/desktop-library.png`, `source-and-details.png`, `search-results.png`, `mobile-library.png`, `mobile-capture.png`: real screens from the running Alpha, using disclosed synthetic examples.
 - `ai-development-log.md` and `validation.md`: actual instructions, failures/fixes, tests and limits.
 - Live task board: https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204
