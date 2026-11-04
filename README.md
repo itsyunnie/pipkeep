@@ -74,6 +74,10 @@ pnpm build
 
 The same checks run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
+## Search evaluation
+
+`pnpm eval:search` scores the current search against `evals/search/dev-set.json`: synthetic records with distractors and queries phrased the way people half-remember things (exact words, paraphrases, a mistaken town, and queries with nothing saved). It prints top-1 / top-3 hit rates and the number of confident matches on no-answer queries. `tests/search-eval.test.ts` fails if those numbers drop below the recorded baseline. Semantic search (PIP-13) will be compared against the keyword baseline on this same set; a held-out set is added before any final numbers are reported.
+
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
