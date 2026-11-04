@@ -82,7 +82,7 @@ The same checks run in GitHub Actions on every pull request. Browser tests use i
 - `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
 - `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.
-- `docs/evidence/`: actual screenshots from the running app; all example recommendations are synthetic.
+- `docs/evidence/`: screenshots from the running app (all example recommendations are synthetic). Regenerate with `node scripts/evidence-screenshots.mjs` while `pnpm dev` is running.
 - `docs/ai-development-log.md`: actual prompts, review findings, corrections and validation boundaries.
 
 ## Process
