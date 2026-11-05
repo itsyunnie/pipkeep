@@ -23,14 +23,6 @@ pnpm dev
 
 Open **http://127.0.0.1:3000**. **No API key, Supabase project, or `.env.local` is needed** for the manual Alpha. Seeding adds seven **fictional, labeled samples** and preserves existing records; omit `pnpm seed` for an empty library. Each computer has its own local library; GitHub shares code, not saved recommendations.
 
-For this original Codex computer, the convenience launcher can locate its bundled Node/pnpm:
-
-```sh
-./run.sh install --frozen-lockfile
-./run.sh seed
-./run.sh dev
-```
-
 For the optimized build:
 
 ```sh
@@ -40,7 +32,7 @@ pnpm start
 
 Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The app intentionally listens only on 127.0.0.1 and does not implement production login or multi-user authorization. Do not expose this Alpha through a public tunnel or deploy its local database to an ephemeral host.
 
-After the first run, follow the [teammate test and contribution guide](docs/TEAMMATE_HANDOFF.md). If a command is not found, reopen the terminal after installing its prerequisite. On Windows, if PowerShell blocks an npm/pnpm `.ps1` launcher, use `npm.cmd` / `pnpm.cmd` instead. If port 3000 is occupied, stop your previous Pipkeep terminal with Ctrl-C before restarting. Install Google Chrome only if you want to run the automated browser tests below; it is not required to browse the app.
+If a command is not found, reopen the terminal after installing its prerequisite. On Windows, if PowerShell blocks an npm/pnpm `.ps1` launcher, use `npm.cmd` / `pnpm.cmd` instead. If port 3000 is occupied, stop your previous Pipkeep terminal with Ctrl-C before restarting. Install Google Chrome only if you want to run the automated browser tests below; it is not required to browse the app.
 
 ## Demo walkthrough
 
@@ -80,7 +72,7 @@ pnpm test:e2e
 pnpm build
 ```
 
-On the original Codex computer, replace `pnpm` with `./run.sh` if needed. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality. See `docs/validation.md` for observed results and limits.
+The same checks run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
 ## Project map
 
@@ -90,11 +82,12 @@ On the original Codex computer, replace `pnpm` with `./run.sh` if needed. Browse
 - `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
 - `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.
-- `docs/evidence/`: actual screenshots from the running app; all example recommendations are synthetic.
-- `docs/backlog.*`: exported native Notion task board and its links.
+- `docs/evidence/`: screenshots from the running app (all example recommendations are synthetic). Regenerate with `node scripts/evidence-screenshots.mjs` while `pnpm dev` is running.
 - `docs/ai-development-log.md`: actual prompts, review findings, corrections and validation boundaries.
 
-The live [Notion backlog](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) contains task descriptions, statuses, priorities, suggested human assignees, acceptance criteria and evidence. It is private; repository exports keep the task details reviewable without account access. Human review stays Pending until actually performed.
+## Process
+
+Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) (viewable by link); open tasks also have a GitHub issue with the same PIP number. Changes go through a branch and a pull request reviewed by the other teammate. Yiyun owns UX and core application development; Yuxuan owns search, extraction, QA and evaluation; cloud integration and final delivery are shared.
 
 ## API notes
 
