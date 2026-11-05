@@ -76,7 +76,9 @@ The same checks run in GitHub Actions on every pull request. Browser tests use i
 
 ## Search evaluation
 
-`pnpm eval:search` scores the current search against `evals/search/dev-set.json`: synthetic records with distractors and queries phrased the way people half-remember things (exact words, paraphrases, a mistaken town, and queries with nothing saved). It prints top-1 / top-3 hit rates and the number of confident matches on no-answer queries. `tests/search-eval.test.ts` fails if those numbers drop below the recorded baseline. Semantic search (PIP-13) will be compared against the keyword baseline on this same set; a held-out set is added before any final numbers are reported.
+`pnpm eval:search` scores 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning.
+
+The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full responses**. Of six mistaken-memory cases, two have the correct first result and warning. For four strict no-answer queries, search returns **3/4 false matches** (all partial; **0/4 false close matches**). These are remaining keyword limitations. Tests keep the dataset counts and measured rates from regressing. Semantic search (PIP-13) and the separate held-out evaluation remain later work; this development set is not the formal 60-source/60-query evaluation.
 
 ## Project map
 
