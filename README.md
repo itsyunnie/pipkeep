@@ -42,7 +42,7 @@ If a command is not found, reopen the terminal after installing its prerequisite
 4. Close the dialog and refresh. The record persists. Search for words in the saved source or fields, e.g. `Maya noodles`, and reopen its original.
 5. Change the details and verify the source remains unchanged. **Delete recommendation** removes the record and original after confirmation.
 
-The library includes unorganized captures; **To organize** filters them. Only confirmed/positive organized records are searchable. Partial keyword matches say which terms were not found. Pending/unclassified sources mark results incomplete, including category-filtered searches.
+The library includes unorganized captures; **To organize** filters them. Organized records are searched on their confirmed details and original note. A saved note that is not organized yet is searched on its original text only and stays marked **Needs review**. Partial keyword matches say which terms were not found. Screenshots without details, sources waiting on unconfirmed AI suggestions, and unclassified sources under a category filter are not searched; they mark the results incomplete.
 
 Search supports eight common singular/plural noun pairs, such as `croissant`/`croissants`; other words keep exact spelling. Category filters group case/accent variants, and queries containing only ignored words ask for a more specific name, dish or location.
 
