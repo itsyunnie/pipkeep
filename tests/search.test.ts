@@ -14,5 +14,42 @@ describe("source-backed keyword search",()=>{
   it("never searches unconfirmed negative/ambiguous candidates",()=>{expect(rankRecords([record("n",{item:"Avoid This"},"Maya","needs_review")],"Maya").results).toEqual([]);});
   it("keeps unclassified captures in the completeness check for category searches",()=>{const pending=record("pending",{},"screenshot waiting for review","needs_review");expect(rankRecords([...records,pending],"absent","Restaurant")).toMatchObject({outcome:"unavailable",degraded:true});});
   it("does not treat part of an English word as a match",()=>{expect(rankRecords(records,"nood").results).toEqual([]);});
+  it("treats singular and plural forms as the same word",()=>{
+    const bakery=record("d",{item:"Little Fig Bakery",category:"Bakery"},"Ben: almond croissants, go early on Saturday.");
+    const all=[...records,bakery];
+    expect(rankRecords(all,"croissant").results[0]?.record.id).toBe("d");
+    expect(rankRecords(all,"bakeries").results[0]?.record.id).toBe("d");
+    const r=rankRecords(all,"Maya noodle");
+    expect(r.outcome).toBe("close");expect(r.results[0].record.id).toBe("a");
+  });
+  it.each([["cookie","cookies"],["brownie","brownies"],["smoothie","smoothies"],["bus","buses"],["dish","dishes"]])("matches the supported noun pair %s / %s in both directions",(singular,plural)=>{
+    expect(rankRecords([record("plural",{},plural)],singular)).toMatchObject({outcome:"close",results:[{matched_terms:[singular]}]});
+    expect(rankRecords([record("singular",{},singular)],plural)).toMatchObject({outcome:"close",results:[{matched_terms:[plural]}]});
+  });
+  it.each([["Han","Hans"],["Alexi","Alexis"]])("keeps %s distinct from %s in names and original notes",(name,other)=>{
+    const people=[record("other",{recommender:other},`${other}: coffee.`),record("exact",{recommender:name},`${name}: coffee.`)];
+    expect(rankRecords(people,name).results.map(r=>r.record.id)).toEqual(["exact"]);
+    expect(rankRecords([people[0]],name)).toMatchObject({outcome:"none",results:[]});
+    expect(rankRecords([people[1]],other)).toMatchObject({outcome:"none",results:[]});
+  });
+  it("does not turn unsupported word fragments into plural matches",()=>{
+    expect(rankRecords([record("hummus",{item:"Hummus"},"Try the hummus.")],"hummu")).toMatchObject({outcome:"none",results:[]});
+    expect(rankRecords([record("glass",{},"glass")],"glas").results).toEqual([]);
+  });
+  it("ranks exact words before plural variants when query coverage is equal",()=>{
+    const variants=record("variants",{item:"Cookies",category:"Cookies",reason:"Cookies"},"Cookies");
+    const exact=record("exact",{},"A cookie from Maya.");
+    expect(rankRecords([variants,exact],"cookie").results.map(r=>r.record.id)).toEqual(["exact","variants"]);
+  });
+  it("keeps complete plural matches ahead of partial exact matches",()=>{
+    const complete=record("complete",{},"Maya brought cookies.");
+    const partial=record("partial",{item:"Cookie"},"Cookie");
+    expect(rankRecords([partial,complete],"Maya cookie").results.map(r=>[r.record.id,r.match])).toEqual([["complete","close"],["partial","partial"]]);
+  });
+  it("breaks equal coverage, score and timestamp ties by ID",()=>{
+    const tied=[record("b",{item:"Coffee"},"Coffee"),record("a",{item:"Coffee"},"Coffee")];
+    expect(rankRecords(tied,"coffee").results.map(r=>r.record.id)).toEqual(["a","b"]);
+    expect(rankRecords([...tied].reverse(),"coffee").results.map(r=>r.record.id)).toEqual(["a","b"]);
+  });
   it("handles empty/stopword-only queries without matching everything",()=>{expect(queryTerms(" the near what ")).toEqual([]);expect(rankRecords(records,"the").results).toEqual([]);});
 });
