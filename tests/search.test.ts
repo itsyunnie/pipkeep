@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankRecords, queryTerms, stem } from "../lib/search";
+import { rankRecords, queryTerms } from "../lib/search";
 import { emptyFields, type Recommendation } from "../lib/types";
 function record(id:string,fields:Partial<Recommendation["fields"]>,note:string,status:Recommendation["status"]="ready"):Recommendation{return {id,capture_id:id,revision:1,status,index_status:status==="ready"?"ready":"not_eligible",fields:{...emptyFields(),...fields},source:{kind:"note",original_note:note,image_url:null,filename:null},created_at:"2026-11-02",updated_at:"2026-11-02",method:"manual",error:null,candidates:[],is_sample:true};}
 const records=[record("a",{item:"Juniper Noodles",location:"Palo Alto",recommender:"Maya",category:"Restaurant"},"Maya: hand-pulled noodles near campus."),record("b",{item:"Café Lune",category:"Café",recommender:"Leo"},"Quiet tables and coffee for studying."),record("c",{item:"山边面馆",location:"北京"},"小王推荐山边面馆，好吃的面。")];
@@ -22,9 +22,34 @@ describe("source-backed keyword search",()=>{
     const r=rankRecords(all,"Maya noodle");
     expect(r.outcome).toBe("close");expect(r.results[0].record.id).toBe("a");
   });
-  it("stems plural endings without touching short or -ss words",()=>{
-    expect(stem("croissants")).toBe("croissant");expect(stem("bakeries")).toBe("bakery");expect(stem("dishes")).toBe("dish");
-    expect(stem("glass")).toBe("glass");expect(stem("bus")).toBe("bus");expect(stem("noodle")).toBe("noodle");
+  it.each([["cookie","cookies"],["brownie","brownies"],["smoothie","smoothies"],["bus","buses"],["dish","dishes"]])("matches the supported noun pair %s / %s in both directions",(singular,plural)=>{
+    expect(rankRecords([record("plural",{},plural)],singular)).toMatchObject({outcome:"close",results:[{matched_terms:[singular]}]});
+    expect(rankRecords([record("singular",{},singular)],plural)).toMatchObject({outcome:"close",results:[{matched_terms:[plural]}]});
+  });
+  it.each([["Han","Hans"],["Alexi","Alexis"]])("keeps %s distinct from %s in names and original notes",(name,other)=>{
+    const people=[record("other",{recommender:other},`${other}: coffee.`),record("exact",{recommender:name},`${name}: coffee.`)];
+    expect(rankRecords(people,name).results.map(r=>r.record.id)).toEqual(["exact"]);
+    expect(rankRecords([people[0]],name)).toMatchObject({outcome:"none",results:[]});
+    expect(rankRecords([people[1]],other)).toMatchObject({outcome:"none",results:[]});
+  });
+  it("does not turn unsupported word fragments into plural matches",()=>{
+    expect(rankRecords([record("hummus",{item:"Hummus"},"Try the hummus.")],"hummu")).toMatchObject({outcome:"none",results:[]});
+    expect(rankRecords([record("glass",{},"glass")],"glas").results).toEqual([]);
+  });
+  it("ranks exact words before plural variants when query coverage is equal",()=>{
+    const variants=record("variants",{item:"Cookies",category:"Cookies",reason:"Cookies"},"Cookies");
+    const exact=record("exact",{},"A cookie from Maya.");
+    expect(rankRecords([variants,exact],"cookie").results.map(r=>r.record.id)).toEqual(["exact","variants"]);
+  });
+  it("keeps complete plural matches ahead of partial exact matches",()=>{
+    const complete=record("complete",{},"Maya brought cookies.");
+    const partial=record("partial",{item:"Cookie"},"Cookie");
+    expect(rankRecords([partial,complete],"Maya cookie").results.map(r=>[r.record.id,r.match])).toEqual([["complete","close"],["partial","partial"]]);
+  });
+  it("breaks equal coverage, score and timestamp ties by ID",()=>{
+    const tied=[record("b",{item:"Coffee"},"Coffee"),record("a",{item:"Coffee"},"Coffee")];
+    expect(rankRecords(tied,"coffee").results.map(r=>r.record.id)).toEqual(["a","b"]);
+    expect(rankRecords([...tied].reverse(),"coffee").results.map(r=>r.record.id)).toEqual(["a","b"]);
   });
   it("handles empty/stopword-only queries without matching everything",()=>{expect(queryTerms(" the near what ")).toEqual([]);expect(rankRecords(records,"the").results).toEqual([]);});
 });
