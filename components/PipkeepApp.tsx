@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight, Bookmark, Check, ChevronRight, FolderHeart, Inbox, LoaderCircle, MapPin, Plus, Search, ShieldCheck, X } from "lucide-react";
 import type { AppConfig, Recommendation, SearchResponse } from "@/lib/types";
+import { normalize, queryTerms } from "@/lib/search";
 import { api, errorMessage, jsonBody } from "./api";
 import { CaptureDialog } from "./CaptureDialog";
 import { RecordCard } from "./RecordCard";
@@ -29,6 +30,7 @@ export function PipkeepApp() {
   const [selected, setSelected] = useState<Recommendation | null>(null);
   const [notice, setNotice] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
+  const needsSearchTerms = !!activeQuery && queryTerms(activeQuery).length === 0;
 
   async function load() {
     setLoading(true); setError("");
@@ -45,7 +47,7 @@ export function PipkeepApp() {
     return () => clearTimeout(timer);
   }, [notice]);
   useEffect(() => {
-    if (!activeQuery) { setSearchResult(null); setSearchError(""); setSearching(false); return; }
+    if (!activeQuery || needsSearchTerms) { setSearchResult(null); setSearchError(""); setSearching(false); return; }
     let cancelled = false;
     setSearching(true); setSearchError("");
     api<SearchResponse>("/api/search", { method: "POST", ...jsonBody({ query: activeQuery, ...(category ? { category } : {}) }) })
@@ -53,16 +55,16 @@ export function PipkeepApp() {
       .catch(error => { if (!cancelled) { setSearchResult(null); setSearchError(errorMessage(error)); } })
       .finally(() => { if (!cancelled) setSearching(false); });
     return () => { cancelled = true; };
-  }, [activeQuery, category, version]);
+  }, [activeQuery, category, version, needsSearchTerms]);
 
   function changeView(next: "library" | "inbox") { setView(next); setQuery(""); setActiveQuery(""); setCategory(""); }
   function search(event: FormEvent) { event.preventDefault(); setView("library"); setActiveQuery(query.trim()); setVersion(value => value + 1); }
   function clearSearch() { setQuery(""); setActiveQuery(""); searchInput.current?.focus(); }
   function upsert(record: Recommendation) { setItems(current => [record, ...current.filter(item => item.id !== record.id)].sort((a, b) => b.created_at.localeCompare(a.created_at))); setVersion(value => value + 1); }
   const inboxCount = items.filter(item => item.status !== "ready").length;
-  const categories = [...new Set(items.map(item => item.fields.category).filter((value): value is string => !!value))].sort();
-  const visible = items.filter(item => (!category || item.fields.category === category) && (view !== "inbox" || item.status !== "ready"));
-  const displayed = activeQuery ? (searchResult?.results.map(hit => hit.record) ?? []) : visible;
+  const categories = [...new Map(items.map(item => item.fields.category).filter((value): value is string => !!value).map(value => [normalize(value), value])).values()].sort();
+  const visible = items.filter(item => (!category || normalize(item.fields.category || "") === normalize(category)) && (view !== "inbox" || item.status !== "ready"));
+  const displayed = activeQuery ? (needsSearchTerms ? [] : searchResult?.results.map(hit => hit.record) ?? []) : visible;
   const isBusy = loading || searching;
 
   return <div className="app-shell">
@@ -80,15 +82,15 @@ export function PipkeepApp() {
         <div className="page-heading"><div><h1>{view === "inbox" ? "A few details to keep." : "Your little book of good places."}</h1><p>{view === "inbox" ? "The originals are safe. Add what you know, whenever you’re ready." : "Recommendations from your people, with the original story attached."}</p></div><button className="button button-primary add-button" type="button" onClick={() => setCaptureOpen(true)}><Plus size={18} />Add recommendation</button></div>
         <form className="search-bar" onSubmit={search} role="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="library-search">Search recommendations</label><input ref={searchInput} id="library-search" name="query" value={query} onChange={event => setQuery(event.target.value)} placeholder="A place, a person, something you remember…" maxLength={500} />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}<button type="submit" className="search-button" disabled={searching}>{searching ? <LoaderCircle size={18} className="spin" /> : "Search"}</button></form>
         <div className="search-explainer"><span>Search the words in your saved notes and details.</span><span>Keyword search</span></div>
-        <div className="library-toolbar"><div className="category-filters" role="group" aria-label="Filter by category"><button type="button" className={`filter-chip ${!category ? "selected" : ""}`} onClick={() => setCategory("")} aria-pressed={!category}>All places</button>{categories.map(value => <button key={value} type="button" className={`filter-chip ${category === value ? "selected" : ""}`} onClick={() => setCategory(value)} aria-pressed={category === value}>{value}</button>)}</div><span className="record-count">{!isBusy && `${displayed.length} ${displayed.length === 1 ? "recommendation" : "recommendations"}`}</span></div>
+        <div className="library-toolbar"><div className="category-filters" role="group" aria-label="Filter by category"><button type="button" className={`filter-chip ${!category ? "selected" : ""}`} onClick={() => setCategory("")} aria-pressed={!category}>All places</button>{categories.map(value => <button key={normalize(value)} type="button" className={`filter-chip ${category && normalize(category) === normalize(value) ? "selected" : ""}`} onClick={() => setCategory(value)} aria-pressed={!!category && normalize(category) === normalize(value)}>{value}</button>)}</div><span className="record-count">{!isBusy && !needsSearchTerms && `${displayed.length} ${displayed.length === 1 ? "recommendation" : "recommendations"}`}</span></div>
 
         {error && <div className="page-error" role="alert"><p>{error}</p><button type="button" className="button button-secondary" onClick={load}>Try again</button></div>}
         {searchError && <div className="page-error" role="alert"><p>{searchError}</p><button type="button" className="button button-secondary" onClick={() => setVersion(value => value + 1)}>Retry search</button></div>}
-        {activeQuery && !searching && !searchError && <div className="search-summary" role="status"><p>Results for <strong>“{activeQuery}”</strong>{searchResult?.outcome === "partial" && " · Some words matched"}</p><button className="text-link" type="button" onClick={clearSearch}>Back to all recommendations</button></div>}
-        {activeQuery && searchResult?.degraded && !searching && <div className="incomplete-notice"><Inbox size={18} /><p>Some saved sources still need organizing, so these results may be incomplete.</p><button type="button" className="text-link" onClick={() => changeView("inbox")}>Review sources</button></div>}
+        {activeQuery && !searching && !searchError && <div className="search-summary" role="status"><p>{needsSearchTerms ? "Search for" : "Results for"} <strong>“{activeQuery}”</strong>{!needsSearchTerms && searchResult?.outcome === "partial" && " · Some words matched"}</p><button className="text-link" type="button" onClick={clearSearch}>Back to all recommendations</button></div>}
+        {activeQuery && !needsSearchTerms && searchResult?.degraded && !searching && <div className="incomplete-notice"><Inbox size={18} /><p>Some saved sources still need organizing, so these results may be incomplete.</p><button type="button" className="text-link" onClick={() => changeView("inbox")}>Review sources</button></div>}
         <div aria-busy={isBusy}>
           {isBusy ? <div className="loading-state" role="status"><LoaderCircle size={25} className="spin" /><span>{searching ? "Looking through your recommendations…" : "Opening your library…"}</span></div> : !error && !searchError && displayed.length > 0 ? <div className="record-grid">{displayed.map(record => <RecordCard key={record.id} record={record} hit={activeQuery ? searchResult?.results.find(hit => hit.record.id === record.id) : undefined} onOpen={() => setSelected(record)} />)}</div> : !error && !searchError ?
-            <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="illustration-note"><span /><span /><span /><Bookmark size={29} /></span><span className="illustration-pin"><MapPin size={24} /></span></div><h2>{activeQuery ? searchResult?.outcome === "unavailable" ? "These sources need a little context." : "No matching recommendations yet." : category ? "Nothing in this category yet." : view === "inbox" ? "Everything has its place." : "The next great place starts with a friend."}</h2><p>{activeQuery ? searchResult?.outcome === "unavailable" ? "Organize your saved sources first, then try searching again." : "Try a name, a location or a word from the original note. This alpha matches saved words, not meanings." : category ? "Choose another category or save a recommendation here." : view === "inbox" ? "Your saved recommendations are organized and ready to find." : "Save a note or screenshot now. Remember the details later."}</p>{activeQuery ? <button type="button" className="button button-secondary" onClick={clearSearch}>Clear search</button> : category ? <button type="button" className="button button-secondary" onClick={() => setCategory("")}>Show all places</button> : view === "inbox" ? <button type="button" className="button button-secondary" onClick={() => changeView("library")}>Open your library</button> : <button type="button" className="button button-primary" onClick={() => setCaptureOpen(true)}><Plus size={18} />Keep your first recommendation</button>}</div> : null}
+            <div className="empty-state"><div className="empty-illustration" aria-hidden="true"><span className="illustration-note"><span /><span /><span /><Bookmark size={29} /></span><span className="illustration-pin"><MapPin size={24} /></span></div><h2>{needsSearchTerms ? "Try a more specific search." : activeQuery ? searchResult?.outcome === "unavailable" ? "These sources need a little context." : "No matching recommendations yet." : category ? "Nothing in this category yet." : view === "inbox" ? "Everything has its place." : "The next great place starts with a friend."}</h2><p>{needsSearchTerms ? "Add a name, a dish or a location. Words like “restaurant” and “place” are too common to search on their own." : activeQuery ? searchResult?.outcome === "unavailable" ? "Organize your saved sources first, then try searching again." : "Try a name, a location or a word from the original note. This alpha matches saved words, not meanings." : category ? "Choose another category or save a recommendation here." : view === "inbox" ? "Your saved recommendations are organized and ready to find." : "Save a note or screenshot now. Remember the details later."}</p>{activeQuery ? <button type="button" className="button button-secondary" onClick={clearSearch}>Clear search</button> : category ? <button type="button" className="button button-secondary" onClick={() => setCategory("")}>Show all places</button> : view === "inbox" ? <button type="button" className="button button-secondary" onClick={() => changeView("library")}>Open your library</button> : <button type="button" className="button button-primary" onClick={() => setCaptureOpen(true)}><Plus size={18} />Keep your first recommendation</button>}</div> : null}
         </div>
         {!loading && items.some(item => item.is_sample) && <p className="sample-disclosure">Cards marked “Sample” use fictional recommendations for this demo.</p>}
         <footer className="library-footer"><Bookmark size={15} /><span>Keep the source. Remember the good stuff.</span>{inboxCount > 0 && view !== "inbox" && <button type="button" className="text-link" onClick={() => changeView("inbox")}>{inboxCount} to organize <ArrowUpRight size={14} /></button>}</footer>

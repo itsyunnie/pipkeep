@@ -86,3 +86,55 @@ test("mobile layout and keyboard dialog controls work without horizontal overflo
   await page.keyboard.press("Escape");await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toBeFocused();
 });
+
+test("category variants share one filter in browse and search without changing saved labels",async({page,request})=>{
+  const records:{id:string;category:string}[]=[];
+  try {
+    for (const category of ["Café","café","CAFE","Restaurant"]) {
+      const response=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"A quiet corner for espresso",fields:{...emptyFields(),item:`Corner ${category}`,category}}});
+      expect(response.status()).toBe(201);
+      records.push({id:(await response.json()).record.id,category});
+    }
+    await page.goto("/");
+    const filters=page.getByRole("group",{name:"Filter by category"});
+    const cafe=filters.getByRole("button",{name:/^caf[eé]$/i});
+    await expect(cafe).toHaveCount(1);
+    await cafe.click();
+    await expect(cafe).toHaveAttribute("aria-pressed","true");
+    await expect(page.locator(".record-card")).toHaveCount(3);
+    await expect(page.getByRole("button",{name:"Open Corner Restaurant",exact:true})).toHaveCount(0);
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("espresso");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.locator(".match-label")).toHaveCount(3);
+    await expect(page.getByRole("button",{name:"Open Corner Restaurant",exact:true})).toHaveCount(0);
+    for (const {id,category} of records) {
+      expect((await (await request.get(`/api/recommendations/${id}`)).json()).record.fields.category).toBe(category);
+    }
+  } finally {
+    for (const {id} of records) await request.delete(`/api/recommendations/${id}`);
+  }
+});
+
+test("ignored-word searches ask for specifics even when sources need organizing",async({page,request})=>{
+  const response=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"A friend mentioned espresso"}});
+  expect(response.status()).toBe(201);
+  const {record}=await response.json();
+  try {
+    await page.goto("/");
+    for (const query of ["restaurant","place","recommended","the near what"]) {
+      await page.getByRole("textbox",{name:"Search recommendations"}).fill(query);
+      await page.getByRole("button",{name:"Search",exact:true}).click();
+      await expect(page.getByRole("heading",{name:"Try a more specific search."})).toBeVisible();
+      await expect(page.getByText("Add a name, a dish or a location.",{exact:false})).toBeVisible();
+      await expect(page.locator(".incomplete-notice")).toHaveCount(0);
+      await expect(page.locator(".record-count")).toBeEmpty();
+    }
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("espresso");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"These sources need a little context."})).toBeVisible();
+    await page.getByRole("button",{name:"Clear search",exact:true}).first().click();
+    await expect(page.getByRole("button",{name:"Open A recommendation to organize",exact:true})).toBeVisible();
+  } finally {
+    await request.delete(`/api/recommendations/${record.id}`);
+  }
+});
