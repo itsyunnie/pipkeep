@@ -49,3 +49,9 @@ Created the private [GitHub repository](https://github.com/itsyunnie/pipkeep), u
 ## 3 November 2026 — review against the course requirements (Claude Code)
 
 Yuxuan used Claude Code to check the Alpha against the course documents and the graded Tech Spec, re-run the test suite from a fresh clone (typecheck, 60 unit tests, 6 browser tests, build: all pass), and try the running app with partial-memory queries. That surfaced one real bug: keyword search only matched exact whole words, so `croissant` never found `croissants` (fixed in PR #15 with two new tests). The Notion board was reorganized from 15 to 20 tasks, the open ones got GitHub issues, and CI was added (PR #14). Repository copies of the Notion board and other process files were removed as redundant; the board and the issues are the record.
+
+## 4 November 2026 — Alpha fixes before submission (Codex)
+
+We asked Codex to fix and verify the three PRs, merge passing changes, and sync the existing report and board without starting Final features. CI now runs coverage. Search uses explicit noun pairs to avoid merging names such as Han/Hans, prefers exact words at equal coverage, and breaks final ties by ID. The dev scorer now checks expected outcomes and missing-information warnings, including partial false matches. Category variants share one filter, and ignored-word queries ask for a more specific query.
+
+The combined changes passed typecheck, 105 unit tests, 8 browser scenarios and the production build. Unit coverage in `lib/` is 96.96% lines and 91.56% branches. On the 33-query development set, keyword search finds an acceptable record in the top three for 27/29 answerable queries, but only 16/33 full responses match all labels. Three of four strict no-answer queries still return partial matches. This gives us a clearer baseline for later retrieval work; it is not the held-out evaluation. No live model calls were made.

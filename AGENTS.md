@@ -17,7 +17,7 @@ Read README.md, docs/superpowers/specs/2026-11-02-alpha-design.md and the implem
 - Sample content must be labeled synthetic. Never misrepresent tests, human contributions or account integration.
 
 ## Commands and handoff
-Use pnpm typecheck, pnpm test, pnpm test:e2e and pnpm build. See README for the bundled Node launcher on this machine.
+Use pnpm typecheck, pnpm test:coverage, pnpm test:e2e, pnpm build and pnpm eval:search. See README for setup.
 Report changed files, actual test results, unresolved assumptions and any failed experiments. Log meaningful prompts/revisions in docs/ai-development-log.md. Humans still review work before submission.
 
 <!-- BEGIN:nextjs-agent-rules -->
