@@ -86,7 +86,8 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
-- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup.
+- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
+- `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
