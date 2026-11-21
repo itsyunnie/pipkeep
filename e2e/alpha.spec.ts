@@ -115,7 +115,23 @@ test("category variants share one filter in browse and search without changing s
   }
 });
 
-test("ignored-word searches ask for specifics even when sources need organizing",async({page,request})=>{
+test("a screenshot without details is not searched and marks results incomplete",async({page,request})=>{
+  const sharp=(await import("sharp")).default;
+  const png=await sharp({create:{width:160,height:100,channels:3,background:"#eee8f6"}}).png().toBuffer();
+  const response=await request.post("/api/recommendations",{multipart:{capture_id:randomUUID(),image:{name:"chat.png",mimeType:"image/png",buffer:png}}});
+  expect(response.status()).toBe(201);
+  const {record}=await response.json();
+  try {
+    await page.goto("/");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("zzqx-nothing-saved");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.getByRole("heading",{name:"These sources need a little context."})).toBeVisible();
+  } finally {
+    await request.delete(`/api/recommendations/${record.id}`);
+  }
+});
+
+test("ignored-word searches ask for specifics; an unorganized note is found by its own words",async({page,request})=>{
   const response=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"A friend mentioned espresso"}});
   expect(response.status()).toBe(201);
   const {record}=await response.json();
@@ -131,9 +147,11 @@ test("ignored-word searches ask for specifics even when sources need organizing"
     }
     await page.getByRole("textbox",{name:"Search recommendations"}).fill("espresso");
     await page.getByRole("button",{name:"Search",exact:true}).click();
-    await expect(page.getByRole("heading",{name:"These sources need a little context."})).toBeVisible();
-    await page.getByRole("button",{name:"Clear search",exact:true}).first().click();
-    await expect(page.getByRole("button",{name:"Open A recommendation to organize",exact:true})).toBeVisible();
+    const card=page.locator(".record-card",{hasText:"A friend mentioned espresso"});
+    await expect(card).toHaveCount(1);
+    await expect(card.locator(".review-label")).toHaveText("Needs review");
+    await expect(card.locator(".match-label")).toHaveText("Keyword match");
+    await expect(page.locator(".incomplete-notice")).toHaveCount(0);
   } finally {
     await request.delete(`/api/recommendations/${record.id}`);
   }

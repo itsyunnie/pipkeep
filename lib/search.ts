@@ -12,14 +12,19 @@ function contains(text:string,term:string,allowPlural=true):boolean{
   if(/[\u3000-\u9fff]/.test(term))return text.includes(term);
   return text.split(" ").some(word=>word===term||(allowPlural&&nounForm(word)===nounForm(term)));
 }
+// A note the user typed is their own text, so it is searchable before it is organized.
+// Sources waiting on unconfirmed AI suggestions stay out until someone confirms them.
+function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="openai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
 export function rankRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
-  const scoped=records.filter(r=>!category||normalize(r.fields.category||"")===normalize(category));
+  const inCategory=(r:Recommendation)=>!category||normalize(r.fields.category||"")===normalize(category);
+  // Unorganized notes have no category yet, so they are only searched when no category is selected.
+  const searched=records.filter(r=>r.status==="ready"?inCategory(r):!category&&plainNote(r));
   // An unclassified capture may belong to the selected category once reviewed.
-  const degraded=records.some(r=>r.status!=="ready"&&(!category||!r.fields.category||normalize(r.fields.category)===normalize(category)));
+  const degraded=records.some(r=>r.status!=="ready"&&!searched.includes(r)&&(!r.fields.category||inCategory(r)));
   const terms=queryTerms(query);
   if(!terms.length)return {outcome:degraded?"unavailable":"none",results:[],degraded,search_mode:"keyword"};
-  const ranked=scoped.filter(r=>r.status==="ready").map(record=>{
-    const chunks:[string,number][]=[[record.fields.item||"",5],[record.fields.recommender||"",3],[record.fields.location||"",3],[record.fields.category||"",2],[record.fields.reason||"",2],[record.source.original_note||"",1]];
+  const ranked=searched.map(record=>{
+    const chunks:[string,number][]=record.status==="ready"?[[record.fields.item||"",5],[record.fields.recommender||"",3],[record.fields.location||"",3],[record.fields.category||"",2],[record.fields.reason||"",2],[record.source.original_note||"",1]]:[[record.source.original_note||"",1]];
     const matched_terms=terms.filter(term=>chunks.some(([text])=>contains(normalize(text),term)));
     const exactTerms=terms.filter(term=>chunks.some(([text])=>contains(normalize(text),term,false))).length;
     const score=terms.reduce((sum,term)=>sum+chunks.reduce((n,[text,weight])=>n+(contains(normalize(text),term)?weight:0),0),0);

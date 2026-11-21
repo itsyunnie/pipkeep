@@ -18,7 +18,7 @@ GET /api/config returns AppConfig from lib/types.ts.
 GET /api/recommendations returns {items: Recommendation[]} (optional category).
 POST /api/recommendations accepts FormData(capture_id,note,image?) or JSON {capture_id,note,fields?}; returns 201 {record}. Repeated capture_id returns existing record.
 GET /api/recommendations/:id returns {record}.
-PATCH /api/recommendations/:id accepts {revision,fields}; requires a nonempty item; returns {record}. Manual confirmation makes it searchable.
+PATCH /api/recommendations/:id accepts {revision,fields}; requires a nonempty item; returns {record}. Manual confirmation makes its fields searchable; before that, a plain note is searched on its original text only.
 DELETE /api/recommendations/:id returns 204, including already-absent IDs.
 GET /api/recommendations/:id/source streams the original image; private local path never returned.
 POST /api/recommendations/:id/process accepts {revision}; optional real OpenAI extraction; 503 if unconfigured, retaining source. Returns {record,candidates?}. Multiple/negative candidates require manual confirmation.
