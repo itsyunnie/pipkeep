@@ -56,6 +56,14 @@ We asked Codex to fix and verify the three PRs, merge passing changes, and sync 
 
 The combined changes passed typecheck, 105 unit tests, 8 browser scenarios and the production build. Unit coverage in `lib/` is 96.96% lines and 91.56% branches. On the 33-query development set, keyword search finds an acceptable record in the top three for 27/29 answerable queries, but only 16/33 full responses match all labels. Three of four strict no-answer queries still return partial matches. This gives us a clearer baseline for later retrieval work; it is not the held-out evaluation. No live model calls were made.
 
+## 22 November 2026 — extraction scoring tool (Claude Code)
+
+Yuxuan asked where the course requires real people or real data. Claude Code checked the Final requirements and the Technical Specification: the course only asks for automated tests, while the real sources and the five-user study are our own spec's targets. We agreed to finish the synthetic side first and keep real examples for the held-out set, so they are not seen while tuning.
+
+Claude Code then wrote `evals/extraction/run.ts` and a 30-note development set with labels. The tests were written before the tool. Six deliberate breakages of the scoring (for example, letting an empty output pass, or not counting a missed recommendation) were each caught by at least one test. No model key was available, so **no extraction result was measured**; the tool refuses to run without a key instead of printing made-up numbers.
+
+Labelling by the note's text showed that some fields in the search development set are not in the notes (for example a city for the cinema). The extraction labels mark those as unsupported; the search set was left unchanged so its Alpha baseline still holds.
+
 ## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
 
 Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.

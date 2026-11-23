@@ -83,6 +83,17 @@ Typecheck, unit coverage, browser tests and build also run in GitHub Actions on 
 
 The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full responses**. Of six mistaken-memory cases, two have the correct first result and warning. For four strict no-answer queries, search returns **3/4 false matches** (all partial; **0/4 false close matches**). These are remaining keyword limitations. Tests keep the dataset counts and measured rates from regressing. Semantic search (PIP-13) and the separate held-out evaluation remain later work; this development set is not the formal 60-source/60-query evaluation.
 
+## Extraction evaluation
+
+`pnpm eval:extraction` sends each note in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It needs a model key; without one it measures nothing and says so. **No model has been measured yet**, so there are no extraction results to report.
+
+The set has 30 synthetic notes: the 20 from the search set, plus 10 harder ones (missing fields, a warning, hearsay, several places in one message, no recommendation, an instruction hidden in the message, and Chinese). Labels follow the note's text only. The two rates and their targets come from the Technical Specification:
+
+- **Supported fields correct** (target ≥ 90%): of the fields the note supports, how many the model got right. Leaving one empty counts as wrong.
+- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the note does not support. An empty output cannot pass.
+
+The report also counts clear recommendations that were missed or sent to review, unclear or negative ones marked positive, extra candidates, failed requests and the median time per note. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
+
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
