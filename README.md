@@ -85,14 +85,22 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 
 ## Extraction evaluation
 
-`pnpm eval:extraction` sends each note in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It needs a model key; without one it measures nothing and says so. **No model has been measured yet**, so there are no extraction results to report.
+`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models.
 
-The set has 30 synthetic notes: the 20 from the search set, plus 10 harder ones (missing fields, a warning, hearsay, several places in one message, no recommendation, an instruction hidden in the message, and Chinese). Labels follow the note's text only. The two rates and their targets come from the Technical Specification:
+The set has 40 synthetic sources: the 20 notes of the search set, 10 harder notes, and 10 mock chat screenshots (missing fields, a warning, hearsay, several places in one message, a group chat, no recommendation, an instruction hidden in the message, Chinese, screen clutter). Labels follow the source only. The two rates and their targets come from the Technical Specification:
 
-- **Supported fields correct** (target ≥ 90%): of the fields the note supports, how many the model got right. Leaving one empty counts as wrong.
-- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the note does not support. An empty output cannot pass.
+- **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
+- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
 
-The report also counts clear recommendations that were missed or sent to review, unclear or negative ones marked positive, extra candidates, failed requests and the median time per note. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
+First measurement, one run per model on 22 November 2026 ([details and limits](evals/extraction/results/2026-11-22-dev.md)):
+
+| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|
+| `claude-opus-5-5` | 97.3% | 2.4% | 2.3 s | $0.35 |
+| `claude-sonnet-5-5` | 94.6% | 6.8% | 1.9 s | $0.18 |
+| `claude-haiku-5-5` | 95.9% | 4.8% | 1.5 s | $0.01 |
+
+These are development-set numbers from synthetic sources, not the held-out acceptance result. Most errors are a dish written into the category field, which points at the prompt. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
 
 ## Project map
 

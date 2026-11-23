@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import devSet from "../evals/extraction/dev-set.json";
 import searchSet from "../evals/search/dev-set.json";
 import { evaluate, format, targetFailures, validateSet, type ExtractFn, type Output } from "../evals/extraction/run";
@@ -101,6 +104,54 @@ describe("extraction scoring", () => {
     expect(text).toMatch(/s1\s+clear\s+FAIL/);
   });
 
+  describe("screenshots", () => {
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC", "base64");
+    const chat = { title: "Maya", messages: [{ from: "Maya", lines: ["Try Juniper Noodles in Palo Alto!", "The hand-pulled noodles are so good."] }] };
+    const shot = (extra: object = {}) => ({ description: "test", sources: [{ id: "i1", kind: "clear", image: "screenshots/shot.png", chat, expected: [gold], ...extra }] });
+    const withFile = async <T,>(run: (dir: string) => Promise<T>) => {
+      const dir = mkdtempSync(join(tmpdir(), "pipkeep-eval-"));
+      mkdirSync(join(dir, "screenshots"));
+      writeFileSync(join(dir, "screenshots/shot.png"), png);
+      try { return await run(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+
+    it("sends the image bytes, and never the text it was drawn from", async () => {
+      const seen: unknown[] = [];
+      const summary = await withFile(dir => evaluate(shot(), source => { seen.push(source); return { candidates: [candidate(right)] }; }, { dir }));
+      expect(seen).toEqual([{ id: "i1", note: null, image: { data: png, mimeType: "image/png" } }]);
+      expect(summary).toMatchObject({ reference: 4, correct: 4, fullyCorrect: 1 });
+    });
+
+    it("reports notes and screenshots separately", async () => {
+      const mixed = { description: "test", sources: [...one().sources, ...shot().sources] };
+      const summary = await withFile(dir => evaluate(mixed, source => ({ candidates: source.image ? [] : [candidate(right)] }), { dir }));
+      expect(summary.byModality.note).toEqual({ sources: 1, reference: 4, correct: 4, populated: 4, unsupported: 0 });
+      expect(summary.byModality.image).toEqual({ sources: 1, reference: 4, correct: 0, populated: 0, unsupported: 0 });
+      expect(format(summary)).toContain("Notes (1): correct 4/4 (100.0%)");
+      expect(format(summary)).toContain("Screenshots (1): correct 0/4 (0.0%)");
+    });
+
+    it("treats a missing screenshot file as a broken data set, not a model failure", async () => {
+      await expect(evaluate(shot(), returns(candidate(right)), { dir: tmpdir() })).rejects.toThrow();
+    });
+
+    it.each([
+      shot({ note: "also a note" }),
+      shot({ chat: undefined }),
+      shot({ image: "../outside.png" }),
+      { description: "test", sources: [{ id: "n1", kind: "clear", expected: [gold] }] },
+    ])("rejects a source that is not exactly one note or one screenshot %#", async input => {
+      await expect(withFile(dir => evaluate(input, returns(), { dir }))).rejects.toThrow();
+    });
+  });
+
+  it("adds up the tokens the model reported", async () => {
+    const two = { description: "test", sources: [{ ...one().sources[0], id: "a" }, { ...one().sources[0], id: "b" }] };
+    const summary = await evaluate(two, source => ({ candidates: [candidate(right)], ...(source.id === "a" ? { usage: { input_tokens: 1900, output_tokens: 240 } } : {}) }));
+    expect(summary).toMatchObject({ inputTokens: 1900, outputTokens: 240 });
+    expect(format(summary)).toContain("Tokens: 1900 in, 240 out");
+  });
+
   it.each([
     { description: "x", sources: [] },
     { ...one(), sources: [...one().sources, ...one().sources] },
@@ -117,27 +168,42 @@ describe("extraction scoring", () => {
 describe("extraction development set", () => {
   const set = validateSet(devSet);
   const perfect: ExtractFn = source => {
-    const labelled = set.sources.find(s => s.note === source.note)!;
+    const labelled = set.sources.find(s => s.id === source.id)!;
     return { candidates: labelled.expected.map(c => candidate(Object.fromEntries(Object.entries(c.fields).map(([key, label]) => [key, !label ? null : "accept" in label ? label.accept[0] : label.mentions.join("; ")])), c.positive)) };
   };
 
-  it("reuses the 20 search sources word for word and adds 10 harder ones", () => {
+  const dir = resolve(process.cwd(), "evals/extraction");
+  const numbered = (prefix: string) => Array.from({ length: 10 }, (_, i) => `${prefix}${String(i + 1).padStart(2, "0")}`);
+  // What a reader can see in a source: the note, or everything drawn in the screenshot.
+  const visibleText = (s: typeof set.sources[number]) => s.note ?? [s.chat!.title, ...s.chat!.messages.flatMap(m => [m.from ?? "", m.time ?? "", ...(m.lines ?? [])])].join(" ");
+
+  it("reuses the 20 search sources word for word, adds 10 harder notes and 10 screenshots", () => {
     const shared = set.sources.filter(s => s.id.startsWith("r"));
     expect(shared.map(s => [s.id, s.note])).toEqual(searchSet.records.map(r => [r.id, r.note]));
-    expect(set.sources.filter(s => s.id.startsWith("x")).map(s => s.id)).toEqual(Array.from({ length: 10 }, (_, i) => `x${String(i + 1).padStart(2, "0")}`));
-    expect(set.sources).toHaveLength(30);
+    expect(set.sources.filter(s => s.id.startsWith("x")).map(s => s.id)).toEqual(numbered("x"));
+    expect(set.sources.filter(s => s.image).map(s => s.id)).toEqual(numbered("i"));
+    expect(set.sources).toHaveLength(40);
+  });
+
+  it("ships every screenshot as a real PNG next to the set", () => {
+    for (const s of set.sources.filter(s => s.image)) {
+      expect(s.image).toBe(`screenshots/${s.id}.png`);
+      expect(readFileSync(join(dir, s.image!)).subarray(1, 4).toString(), s.id).toBe("PNG");
+    }
   });
 
   it("covers missing, negative, unclear, multiple, empty, injected and non-English sources", () => {
     const count = (kind: string) => set.sources.filter(s => s.kind === kind).length;
     expect(Object.fromEntries(["clear", "missing", "negative", "ambiguous", "multiple", "none", "injection", "language"].map(kind => [kind, count(kind)])))
-      .toEqual({ clear: 20, missing: 2, negative: 1, ambiguous: 1, multiple: 2, none: 2, injection: 1, language: 1 });
+      .toEqual({ clear: 22, missing: 3, negative: 2, ambiguous: 2, multiple: 4, none: 3, injection: 2, language: 2 });
   });
 
   it("is fully satisfiable: answers taken from the labels score 100%", async () => {
-    const summary = await evaluate(set, perfect);
+    const summary = await evaluate(set, perfect, { dir });
     expect(summary.correct).toBe(summary.reference);
-    expect(summary).toMatchObject({ errors: 0, unsupported: 0, wronglyPositive: 0, missedPositive: 0, extraCandidates: 0, fullyCorrect: 30 });
+    expect(summary).toMatchObject({ errors: 0, unsupported: 0, wronglyPositive: 0, missedPositive: 0, extraCandidates: 0, fullyCorrect: 40 });
+    expect(summary.byModality.note.sources + summary.byModality.image.sources).toBe(40);
+    expect(summary.byModality.image.sources).toBe(10);
     expect(targetFailures(summary)).toEqual([]);
   });
 
@@ -146,7 +212,7 @@ describe("extraction development set", () => {
     for (const source of set.sources) for (const c of source.expected) for (const [key, label] of Object.entries(c.fields)) {
       if (!label || key === "category") continue;
       const terms = "accept" in label ? [label.accept[0]] : label.mentions;
-      for (const term of terms) expect(flat(source.note), `${source.id} ${key}`).toContain(flat(term));
+      for (const term of terms) expect(flat(visibleText(source)), `${source.id} ${key}`).toContain(flat(term));
     }
   });
 });

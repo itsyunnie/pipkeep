@@ -71,3 +71,11 @@ Walking through the app showed that a saved screenshot stays empty and unsearcha
 SDK usage was checked against the installed package's types instead of memory. That caught one difference from the OpenAI version: when a reply does not fit the schema, this SDK raises its base error class, so that case is mapped to "unusable response" explicitly. Thinking cannot be switched off on `claude-opus-5-5`, so the spec's "reasoning: none" became low effort.
 
 The stored label for extracted records changed from `openai` to `ai`. Tests still mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build pass, but **no real model call has been made yet**.
+
+## 22 November 2026 — screenshots in the evaluation and a first model comparison (Claude Code)
+
+Yuxuan pointed out that the scoring tool only covered typed notes, while screenshots are the main way into the product. Claude Code added 10 mock chat screenshots to the development set, each drawn from a chat stored next to it, and the tool now reports notes and screenshots separately and adds up token use.
+
+With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The raw outputs are in `evals/extraction/results/`.
+
+What the numbers changed in our thinking: the cheapest model is close to the most expensive one on this set, and the commonest error for all three is a dish written into the category field, because the prompt never says what a category is. That is a prompt problem to fix and re-measure, not a reason to pay for a bigger model. The limits are written next to the results: one run each, synthetic sources, AI-assisted labels, and not the held-out set.

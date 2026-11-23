@@ -8,7 +8,7 @@ export type ExtractionInput = {
   image?: { data: Buffer; mimeType: "image/png" | "image/jpeg" };
 };
 
-export type ExtractionResult = { candidates: Candidate[]; transcript: string };
+export type ExtractionResult = { candidates: Candidate[]; transcript: string; usage?: { input_tokens: number; output_tokens: number } };
 
 export const EXTRACTION_MODEL = "claude-opus-5-5";
 export const EXTRACTION_TIMEOUT_MS = 45_000;
@@ -101,7 +101,9 @@ export async function extractSource(input: ExtractionInput): Promise<ExtractionR
     if (!response.parsed_output) {
       throw new ExtractionError("AI_INVALID_RESPONSE", "The extraction response was not usable. Your source is saved; review it manually.", true);
     }
-    return normalizeExtraction(response.parsed_output);
+    // Token counts are passed through so the evaluation can compare what each model costs.
+    const usage = response.usage ? { input_tokens: response.usage.input_tokens, output_tokens: response.usage.output_tokens } : undefined;
+    return { ...normalizeExtraction(response.parsed_output), usage };
   } catch (error) {
     if (error instanceof ExtractionError) throw error;
     const name = error instanceof Error ? error.name : "";

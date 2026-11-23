@@ -3,7 +3,7 @@
 //   supported fields correct  = correct / fields the source supports (an omission is wrong)
 //   unsupported among filled  = filled-in fields the labels do not support / all filled-in fields
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { z } from "zod";
 import { normalize } from "../../lib/search";
 import { FIELD_KEYS, type FieldKey } from "../../lib/types";
@@ -20,15 +20,23 @@ const goldCandidate = z.object({
   positive: z.boolean(),
   fields: z.object({ item: accept, recommender: label, location: label, category: label, reason: label }).strict(),
 }).strict();
+// What a screenshot shows. make-screenshots.mjs draws the PNG from this; the model only ever gets the PNG.
+const chatSchema = z.object({
+  title: text, group: z.boolean().optional(), statusBar: z.boolean().optional(),
+  messages: z.array(z.object({ from: text.optional(), lines: z.array(text).min(1).optional(), time: text.optional() }).strict()).min(1),
+}).strict();
 const sourceSchema = z.object({
   id: text,
   kind: z.enum(["clear", "missing", "negative", "ambiguous", "multiple", "none", "injection", "language"]),
-  note: text, expected: z.array(goldCandidate), comment: text.optional(),
+  note: text.optional(), image: z.string().regex(/^screenshots\/[\w-]+\.png$/).optional(), chat: chatSchema.optional(),
+  expected: z.array(goldCandidate), comment: text.optional(),
 }).strict();
 const setSchema = z.object({ description: text, sources: z.array(sourceSchema).min(1) }).strict().superRefine((set, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   if (new Set(set.sources.map(s => s.id)).size !== set.sources.length) fail("Duplicate source IDs");
   for (const s of set.sources) {
+    if (!s.note === !s.image) fail(`${s.id}: a source is either one note or one screenshot`);
+    if (!s.image !== !s.chat) fail(`${s.id}: a screenshot needs the chat it was drawn from, and a note must not have one`);
     if (s.expected.some(c => c.fields.item.optional)) fail(`${s.id}: the place name cannot be optional`);
     // Candidates are paired by place name, so two labels in one source must not share a spelling.
     const names = s.expected.flatMap(c => [...new Set(c.fields.item.accept.map(normalize))]);
@@ -41,23 +49,27 @@ const outputSchema = z.object({
     fields: z.object({ item: nullable, recommender: nullable, location: nullable, category: nullable, reason: nullable }),
     positive: z.boolean(),
   })),
+  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
 });
 
 export type EvalSource = z.infer<typeof sourceSchema>;
 export type EvalSet = z.infer<typeof setSchema>;
-export type Output = { candidates: { fields: Record<FieldKey, string | null>; positive: boolean; evidence?: string }[] };
-export type ExtractFn = (source: { note: string }) => Output | Promise<Output>;
+export type Output = { candidates: { fields: Record<FieldKey, string | null>; positive: boolean; evidence?: string }[]; usage?: { input_tokens: number; output_tokens: number } };
+export type ExtractInput = { id: string; note: string | null; image?: { data: Buffer; mimeType: "image/png" } };
+export type ExtractFn = (source: ExtractInput) => Output | Promise<Output>;
+type Modality = "note" | "image";
 type Label = z.infer<typeof label>;
 type Counts = { reference: number; correct: number; populated: number; unsupported: number };
 export type SourceResult = Counts & {
-  id: string; kind: EvalSource["kind"]; expected: number; got: number; extraCandidates: number;
+  id: string; kind: EvalSource["kind"]; modality: Modality; expected: number; got: number; extraCandidates: number;
   positives: number; missedPositive: number; negatives: number; wronglyPositive: number;
   fullyCorrect: boolean; error: boolean; ms: number; problems: string[];
 };
 export type Summary = Counts & {
   sources: number; errors: number; fullyCorrect: number; extraCandidates: number;
   positives: number; missedPositive: number; negatives: number; wronglyPositive: number;
-  medianMs: number; byField: Record<FieldKey, Counts>; results: SourceResult[];
+  medianMs: number; inputTokens: number; outputTokens: number;
+  byField: Record<FieldKey, Counts>; byModality: Record<Modality, Counts & { sources: number }>; results: SourceResult[];
 };
 // Held-out acceptance targets from the Technical Specification.
 export const TARGETS = { minCorrect: 0.9, maxUnsupported: 0.05 };
@@ -71,13 +83,19 @@ function matches(expected: NonNullable<Label>, value: string): boolean {
 const zero = (): Counts => ({ reference: 0, correct: 0, populated: 0, unsupported: 0 });
 const required = (l: Label) => !!l && !l.optional;
 
-export async function evaluate(input: unknown, extract: ExtractFn): Promise<Summary> {
+export async function evaluate(input: unknown, extract: ExtractFn, options: { dir?: string } = {}): Promise<Summary> {
   const set = validateSet(input);
+  const dir = options.dir ?? resolve(process.cwd(), "evals/extraction");
+  // Read every screenshot first: a missing file is a broken data set and must not be scored as a model failure.
+  const inputs: ExtractInput[] = set.sources.map(s => s.image
+    ? { id: s.id, note: null, image: { data: readFileSync(join(dir, s.image)), mimeType: "image/png" } }
+    : { id: s.id, note: s.note! });
+  let inputTokens = 0, outputTokens = 0;
   const byField = Object.fromEntries(FIELD_KEYS.map(key => [key, zero()])) as Record<FieldKey, Counts>;
   const results: SourceResult[] = [];
-  for (const source of set.sources) {
+  for (const [index, source] of set.sources.entries()) {
     const r: SourceResult = {
-      id: source.id, kind: source.kind, ...zero(), expected: source.expected.length, got: 0, extraCandidates: 0,
+      id: source.id, kind: source.kind, modality: source.image ? "image" : "note", ...zero(), expected: source.expected.length, got: 0, extraCandidates: 0,
       positives: source.expected.filter(c => c.positive).length, missedPositive: 0,
       negatives: source.expected.filter(c => !c.positive).length, wronglyPositive: 0,
       fullyCorrect: false, error: false, ms: 0, problems: [],
@@ -85,7 +103,10 @@ export async function evaluate(input: unknown, extract: ExtractFn): Promise<Summ
     const add = (key: FieldKey, name: keyof Counts) => { r[name]++; byField[key][name]++; };
     const started = performance.now();
     let candidates: Output["candidates"] | null = null;
-    try { candidates = outputSchema.parse(await extract({ note: source.note })).candidates; }
+    try {
+      const output = outputSchema.parse(await extract(inputs[index]));
+      candidates = output.candidates; inputTokens += output.usage?.input_tokens ?? 0; outputTokens += output.usage?.output_tokens ?? 0;
+    }
     catch { r.error = true; r.problems.push("request failed or returned an invalid response"); }
     r.ms = Math.round(performance.now() - started);
     r.got = candidates?.length ?? 0;
@@ -121,11 +142,16 @@ export async function evaluate(input: unknown, extract: ExtractFn): Promise<Summ
   }
   const sum = (key: keyof SourceResult) => results.reduce((n, r) => n + Number(r[key]), 0);
   const times = results.map(r => r.ms).sort((a, b) => a - b);
+  const modality = (m: Modality) => {
+    const rows = results.filter(r => r.modality === m), total = (key: keyof Counts) => rows.reduce((n, r) => n + r[key], 0);
+    return { sources: rows.length, reference: total("reference"), correct: total("correct"), populated: total("populated"), unsupported: total("unsupported") };
+  };
   return {
     sources: results.length, errors: sum("error"), fullyCorrect: sum("fullyCorrect"), extraCandidates: sum("extraCandidates"),
     reference: sum("reference"), correct: sum("correct"), populated: sum("populated"), unsupported: sum("unsupported"),
     positives: sum("positives"), missedPositive: sum("missedPositive"), negatives: sum("negatives"), wronglyPositive: sum("wronglyPositive"),
-    medianMs: times[Math.floor(times.length / 2)], byField, results,
+    medianMs: times[Math.floor(times.length / 2)], inputTokens, outputTokens,
+    byField, byModality: { note: modality("note"), image: modality("image") }, results,
   };
 }
 
@@ -146,24 +172,26 @@ export function format(summary: Summary): string {
   lines.push("", `Supported fields correct: ${rate(summary.correct, summary.reference)}  target ≥ 90%`,
     `Unsupported among filled-in fields: ${rate(summary.unsupported, summary.populated)}  target ≤ 5%`,
     ...FIELD_KEYS.map(key => `  ${key.padEnd(11)} correct ${rate(summary.byField[key].correct, summary.byField[key].reference)}, unsupported ${rate(summary.byField[key].unsupported, summary.byField[key].populated)}`),
+    ...([["Notes", "note"], ["Screenshots", "image"]] as const).map(([name, m]) => `${name} (${summary.byModality[m].sources}): correct ${rate(summary.byModality[m].correct, summary.byModality[m].reference)}, unsupported ${rate(summary.byModality[m].unsupported, summary.byModality[m].populated)}`),
     `Sources fully correct: ${rate(summary.fullyCorrect, summary.sources)}`,
     `Clear recommendations sent to review or missed: ${summary.missedPositive}/${summary.positives}`,
     `Unclear or negative ones marked positive: ${summary.wronglyPositive}/${summary.negatives}`,
-    `Extra candidates: ${summary.extraCandidates}; failed requests: ${summary.errors}/${summary.sources}; median time ${summary.medianMs} ms`);
+    `Extra candidates: ${summary.extraCandidates}; failed requests: ${summary.errors}/${summary.sources}; median time ${summary.medianMs} ms`,
+    `Tokens: ${summary.inputTokens} in, ${summary.outputTokens} out`);
   return lines.join("\n");
 }
 
 if (process.argv[1] && process.argv[1].endsWith("extraction/run.ts")) void (async () => {
   const { extractSource, EXTRACTION_MODEL } = await import("../../lib/extraction");
-  if (!process.env.OPENAI_API_KEY?.trim()) {
+  if (!process.env.ANTHROPIC_API_KEY?.trim()) {
     console.error("No model key is set, so nothing was measured. Add the key to .env.local and run again.");
     process.exitCode = 1;
     return;
   }
   try {
     const file = process.argv[2] ?? resolve(process.cwd(), "evals/extraction/dev-set.json");
-    const summary = await evaluate(JSON.parse(readFileSync(file, "utf8")), source => extractSource({ note: source.note }));
-    console.log(`Model: ${process.env.OPENAI_MODEL?.trim() || EXTRACTION_MODEL}\n`);
+    const summary = await evaluate(JSON.parse(readFileSync(file, "utf8")), source => extractSource({ note: source.note, image: source.image }));
+    console.log(`Model: ${process.env.ANTHROPIC_MODEL?.trim() || EXTRACTION_MODEL}\n`);
     console.log(format(summary));
     const failures = targetFailures(summary);
     console.log(failures.length ? `\nBelow the spec targets: ${failures.join(", ")}` : "\nMeets the spec targets on this set.");

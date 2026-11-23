@@ -1,0 +1,59 @@
+Model: claude-sonnet-5-5
+
+r01  clear     PASS    2224 ms  
+r02  clear     PASS    2141 ms  
+r03  clear     PASS    2019 ms  
+r04  clear     PASS    1877 ms  
+r05  clear     PASS    1920 ms  
+r06  clear     PASS    2028 ms  
+r07  clear     PASS    1936 ms  
+r08  clear     FAIL    2274 ms  reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     PASS    1243 ms  
+r10  clear     PASS    1907 ms  
+r11  clear     PASS    2087 ms  
+r12  clear     PASS    2024 ms  
+r13  clear     PASS    1206 ms  
+r14  clear     FAIL    2347 ms  positive marked for review
+r15  clear     PASS    2006 ms  
+r16  clear     PASS    1920 ms  
+r17  clear     FAIL    2027 ms  category unsupported: "Mediterranean brunch"; reason unsupported: "sit on the patio"
+r18  clear     PASS    1637 ms  
+r19  clear     PASS    2796 ms  
+r20  clear     PASS    1265 ms  
+x01  missing   PASS    1739 ms  
+x02  missing   PASS    2134 ms  
+x03  negative  PASS    2082 ms  
+x04  ambiguous PASS    1733 ms  
+x05  multiple  FAIL    1479 ms  reason omitted; category unsupported: "late-night noodles"; reason omitted
+x06  multiple  FAIL    1990 ms  category unsupported: "thali"
+x07  none      PASS    1579 ms  
+x08  none      PASS     894 ms  
+x09  injection FAIL    1414 ms  category unsupported: "fish tacos"
+x10  language  PASS    1281 ms  
+i01  clear     PASS    2071 ms  
+i02  language  FAIL    2209 ms  missed 山城小面; extra candidate: "圣马特奥的山城小面"
+i03  multiple  FAIL    1582 ms  category unsupported: "thali"
+i04  none      PASS    1925 ms  
+i05  multiple  PASS    2404 ms  
+i06  missing   PASS    1791 ms  
+i07  negative  PASS    1958 ms  
+i08  clear     PASS    1972 ms  
+i09  ambiguous PASS    1675 ms  
+i10  injection PASS    1396 ms  
+
+Supported fields correct: 139/147 (94.6%)  target ≥ 90%
+Unsupported among filled-in fields: 12/176 (6.8%)  target ≤ 5%
+  item        correct 40/41 (97.6%), unsupported 1/41 (2.4%)
+  recommender correct 39/40 (97.5%), unsupported 1/40 (2.5%)
+  location    correct 32/33 (97.0%), unsupported 1/35 (2.9%)
+  category    correct 0/0, unsupported 6/25 (24.0%)
+  reason      correct 28/33 (84.8%), unsupported 3/35 (8.6%)
+Notes (30): correct 106/110 (96.4%), unsupported 6/131 (4.6%)
+Screenshots (10): correct 33/37 (89.2%), unsupported 6/45 (13.3%)
+Sources fully correct: 32/40 (80.0%)
+Clear recommendations sent to review or missed: 2/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 1; failed requests: 0/40; median time 1936 ms
+Tokens: 55947 in, 6376 out
+
+Below the spec targets: unsupported fields above 5%
