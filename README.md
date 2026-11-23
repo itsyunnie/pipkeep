@@ -61,7 +61,7 @@ The full-project Technical Specification is the long-term target. Deliberate Alp
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude because both of us already have Claude API credit (issue #24). No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude because both of us already have Claude API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
 The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. A key/configuration alone does not establish quality: live integration and held-out evaluation remain separate tasks.
 

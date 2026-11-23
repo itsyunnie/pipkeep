@@ -156,3 +156,30 @@ test("ignored-word searches ask for specifics; an unorganized note is found by i
     await request.delete(`/api/recommendations/${record.id}`);
   }
 });
+
+test("with AI connected, a new capture is read automatically; reopening it does not read it again",async({page})=>{
+  // The browser tests run without a model key, so the two AI answers are stubbed here.
+  let calls=0;
+  await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
+  await page.route("**/api/recommendations/*/process",async route=>{
+    calls++;
+    const id=route.request().url().split("/").at(-2)!;
+    const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+    await route.fulfill({json:{record:{...record,revision:record.revision+2,status:"ready",index_status:"ready",method:"ai",fields:{item:"Stubbed Noodle Bar",recommender:"Maya",location:"Palo Alto",category:null,reason:"Great noodles"}}}});
+  });
+  await page.goto("/");
+  await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await page.getByLabel("Original note",{exact:true}).fill("Maya: Try Stubbed Noodle Bar in Palo Alto. Great noodles.");
+  await page.getByRole("button",{name:"Save original",exact:true}).click();
+  await expect(page.getByText("Details extracted. Check them against the original.")).toBeVisible();
+  await expect(page.getByLabel("Place or recommendation")).toHaveValue("Stubbed Noodle Bar");
+  await expect(page.getByLabel("Recommended by",{exact:true})).toHaveValue("Maya");
+  expect(calls).toBe(1);
+  await page.getByRole("button",{name:"Done",exact:true}).click();
+  await page.getByRole("button",{name:/Stubbed Noodle Bar/}).first().click();
+  await expect(page.getByRole("button",{name:"Extract from original"})).toBeVisible();
+  expect(calls).toBe(1);
+  await page.getByRole("button",{name:"Delete recommendation"}).click();
+  await page.getByRole("button",{name:"Delete permanently"}).click();
+});
+

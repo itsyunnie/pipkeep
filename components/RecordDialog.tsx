@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, ExternalLink, FileText, Image as ImageIcon, LoaderCircle, PencilLine, Sparkles, Trash2 } from "lucide-react";
 import { FIELD_KEYS, type AppConfig, type Fields, type Recommendation } from "@/lib/types";
 import { Modal } from "./Modal";
@@ -9,8 +9,8 @@ import { api, errorMessage, jsonBody, RequestError } from "./api";
 const labels = { item: "Place or recommendation", recommender: "Recommended by", location: "Location", category: "Category", reason: "Why keep it?" };
 const placeholders = { item: "Name the place you want to remember", recommender: "Who told you about it?", location: "Neighborhood, city or a familiar landmark", category: "Restaurant, café, outdoors…", reason: "What made this recommendation worth keeping?" };
 
-export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
-  initial: Recommendation; config: AppConfig | null; onClose: () => void;
+export function RecordDialog({ initial, config, readOnOpen = false, onClose, onChange, onDelete }: {
+  initial: Recommendation; config: AppConfig | null; readOnOpen?: boolean; onClose: () => void;
   onChange: (record: Recommendation) => void; onDelete: (id: string) => void;
 }) {
   const [record, setRecord] = useState(initial);
@@ -46,6 +46,14 @@ export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
       try { const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`); setRecord(latest.record); onChange(latest.record); } catch { /* Preserve the last visible source if refresh also fails. */ }
     } finally { setBusy(null); }
   }
+  // A capture that was just saved is read once without asking. The ref keeps React's development double-run from sending it twice.
+  const readStarted = useRef(false);
+  useEffect(() => {
+    if (!readOnOpen || !config?.ai_enabled || initial.method !== null || readStarted.current) return;
+    readStarted.current = true;
+    void extract();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once for the record this dialog opened with
+  }, []);
   async function remove() {
     setBusy("delete"); setError("");
     try { await api<void>(`/api/recommendations/${record.id}`, { method: "DELETE" }); onDelete(record.id); }
