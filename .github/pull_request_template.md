@@ -12,7 +12,7 @@ Not yet tested / known limitations:
 
 ## Contribution and review
 
-AI assistance used and what the author personally checked:
+AI assistance used:
 
 What should the teammate focus on when reviewing?
 
