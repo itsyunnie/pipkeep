@@ -55,3 +55,11 @@ Yuxuan used Claude Code to check the Alpha against the course documents and the 
 We asked Codex to fix and verify the three PRs, merge passing changes, and sync the existing report and board without starting Final features. CI now runs coverage. Search uses explicit noun pairs to avoid merging names such as Han/Hans, prefers exact words at equal coverage, and breaks final ties by ID. The dev scorer now checks expected outcomes and missing-information warnings, including partial false matches. Category variants share one filter, and ignored-word queries ask for a more specific query.
 
 The combined changes passed typecheck, 105 unit tests, 8 browser scenarios and the production build. Unit coverage in `lib/` is 96.96% lines and 91.56% branches. On the 33-query development set, keyword search finds an acceptable record in the top three for 27/29 answerable queries, but only 16/33 full responses match all labels. Three of four strict no-answer queries still return partial matches. This gives us a clearer baseline for later retrieval work; it is not the held-out evaluation. No live model calls were made.
+
+## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
+
+Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.
+
+SDK usage was checked against the installed package's types instead of memory. That caught one difference from the OpenAI version: when a reply does not fit the schema, this SDK raises its base error class, so that case is mapped to "unusable response" explicitly. Thinking cannot be switched off on `claude-opus-5-5`, so the spec's "reasoning: none" became low effort.
+
+The stored label for extracted records changed from `openai` to `ai`. Tests still mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build pass, but **no real model call has been made yet**.

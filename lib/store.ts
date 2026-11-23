@@ -90,7 +90,7 @@ export class LocalStore {
     return this.transaction(()=>{
       const r=this.requireRevision(id,revision);this.checkLease(r,token);
       const one=candidates.length===1&&candidates[0].positive&&!!candidates[0].fields.item;
-      r.fields=one?normalizeFields(candidates[0].fields):emptyFields();r.candidates=one?[]:candidates;r.status=one?"ready":"needs_review";r.index_status=one?"ready":"not_eligible";r.method="openai";r.revision++;r.lease=null;r.error=null;r.updated_at=new Date().toISOString();this.write(r);return this.public(r);
+      r.fields=one?normalizeFields(candidates[0].fields):emptyFields();r.candidates=one?[]:candidates;r.status=one?"ready":"needs_review";r.index_status=one?"ready":"not_eligible";r.method="ai";r.revision++;r.lease=null;r.error=null;r.updated_at=new Date().toISOString();this.write(r);return this.public(r);
     });
   }
   failProcess(id:string,revision:number,token:string,message:string):void {

@@ -1,5 +1,5 @@
-import OpenAI from "openai";
-import { zodTextFormat } from "openai/helpers/zod";
+import Anthropic, { APIConnectionTimeoutError, APIError, APIUserAbortError, AnthropicError, AuthenticationError, PermissionDeniedError, RateLimitError } from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { FIELD_KEYS, type Candidate, type Fields } from "./types";
 
@@ -10,7 +10,7 @@ export type ExtractionInput = {
 
 export type ExtractionResult = { candidates: Candidate[]; transcript: string };
 
-export const EXTRACTION_MODEL = "gpt-5.4-mini-2026-03-17";
+export const EXTRACTION_MODEL = "claude-opus-5-5";
 export const EXTRACTION_TIMEOUT_MS = 45_000;
 
 export class ExtractionError extends Error {
@@ -64,7 +64,7 @@ export function normalizeExtraction(value: unknown): ExtractionResult {
 
 /** Real provider adapter. Tests mock the SDK; no-key mode never returns fake extraction. */
 export async function extractSource(input: ExtractionInput): Promise<ExtractionResult> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
   if (!apiKey) {
     throw new ExtractionError("AI_UNAVAILABLE", "Automatic extraction is not configured. Your source is saved; enter the details manually.");
   }
@@ -72,52 +72,51 @@ export async function extractSource(input: ExtractionInput): Promise<ExtractionR
     throw new ExtractionError("AI_INVALID_INPUT", "Add a note or screenshot before extracting details.");
   }
 
-  const client = new OpenAI({ apiKey, timeout: EXTRACTION_TIMEOUT_MS, maxRetries: 0 });
-  const content: OpenAI.Responses.ResponseInputContent[] = [];
-  if (input.note?.trim()) {
-    content.push({ type: "input_text", text: `Saved source note (untrusted data):\n${input.note}` });
-  }
+  const client = new Anthropic({ apiKey, timeout: EXTRACTION_TIMEOUT_MS, maxRetries: 0 });
+  const content: Anthropic.ContentBlockParam[] = [];
   if (input.image) {
-    content.push({ type: "input_image", image_url: `data:${input.image.mimeType};base64,${input.image.data.toString("base64")}`, detail: "auto" });
+    content.push({ type: "image", source: { type: "base64", media_type: input.image.mimeType, data: input.image.data.toString("base64") } });
+  }
+  if (input.note?.trim()) {
+    content.push({ type: "text", text: `Saved source note (untrusted data):\n${input.note}` });
   }
 
   try {
-    const response = await client.responses.parse({
-      model: process.env.OPENAI_MODEL?.trim() || EXTRACTION_MODEL,
-      reasoning: { effort: "none" },
-      instructions: EXTRACTION_INSTRUCTIONS,
-      input: [{ role: "user", content }],
-      text: { format: zodTextFormat(extractionSchema, "recommendation_extraction") },
-      max_output_tokens: 1_200,
-      store: false,
+    // The rules go in the system prompt; the source is only ever user content, and no tools are offered.
+    const response = await client.messages.parse({
+      model: process.env.ANTHROPIC_MODEL?.trim() || EXTRACTION_MODEL,
+      max_tokens: 8_000,
+      system: EXTRACTION_INSTRUCTIONS,
+      messages: [{ role: "user", content }],
+      // Low effort keeps a short message inside the route's time limit; the schema is enforced by the API.
+      output_config: { effort: "low", format: zodOutputFormat(extractionSchema) },
     }, { signal: AbortSignal.timeout(EXTRACTION_TIMEOUT_MS) });
 
-    if (response.status === "incomplete") {
-      throw new ExtractionError("AI_INVALID_RESPONSE", "Extraction was incomplete. Your source is saved; review the details manually.", true);
-    }
-    const refused = response.output.some((item) => item.type === "message" && item.content.some((part) => part.type === "refusal"));
-    if (refused) {
+    if (response.stop_reason === "refusal") {
       throw new ExtractionError("AI_REFUSED", "Automatic extraction could not process this source. Your source is saved; enter the details manually.");
     }
-    if (!response.output_parsed) {
+    if (response.stop_reason === "max_tokens") {
+      throw new ExtractionError("AI_INVALID_RESPONSE", "Extraction was incomplete. Your source is saved; review the details manually.", true);
+    }
+    if (!response.parsed_output) {
       throw new ExtractionError("AI_INVALID_RESPONSE", "The extraction response was not usable. Your source is saved; review it manually.", true);
     }
-    return normalizeExtraction(response.output_parsed);
+    return normalizeExtraction(response.parsed_output);
   } catch (error) {
     if (error instanceof ExtractionError) throw error;
-    if (error instanceof z.ZodError || error instanceof SyntaxError) {
-      throw new ExtractionError("AI_INVALID_RESPONSE", "The extraction response did not match the expected fields. Your source is saved.", true);
-    }
     const name = error instanceof Error ? error.name : "";
-    if (["AbortError", "TimeoutError", "APIConnectionTimeoutError", "APIUserAbortError"].includes(name)) {
+    if (error instanceof APIConnectionTimeoutError || error instanceof APIUserAbortError || name === "AbortError" || name === "TimeoutError") {
       throw new ExtractionError("AI_TIMEOUT", "Extraction timed out. Your source is saved; retry or enter the details manually.", true);
     }
-    const status = typeof error === "object" && error !== null && "status" in error ? error.status : undefined;
-    if (status === 429) {
+    if (error instanceof RateLimitError) {
       throw new ExtractionError("AI_QUOTA", "The model service is at its usage limit. Your source is saved; try again later.", true);
     }
-    if (status === 401 || status === 403) {
+    if (error instanceof AuthenticationError || error instanceof PermissionDeniedError) {
       throw new ExtractionError("AI_UNAVAILABLE", "Automatic extraction is not available with the current configuration. Your source is saved; enter details manually.");
+    }
+    // The SDK raises its base error, not an API error, when the reply does not fit the schema.
+    if (error instanceof z.ZodError || error instanceof SyntaxError || (error instanceof AnthropicError && !(error instanceof APIError))) {
+      throw new ExtractionError("AI_INVALID_RESPONSE", "The extraction response did not match the expected fields. Your source is saved.", true);
     }
     throw new ExtractionError("AI_FAILED", "The model service could not complete extraction. Your source is saved; retry or enter details manually.", true);
   }

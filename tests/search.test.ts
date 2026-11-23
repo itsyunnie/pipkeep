@@ -24,7 +24,7 @@ describe("source-backed keyword search",()=>{
     expect(rankRecords([draft],"cortado").results.map(hit=>hit.record.id)).toEqual(["draft"]);
   });
   it("never searches sources that are waiting on unconfirmed AI suggestions",()=>{
-    const suggested={...unorganized("n","Maya: skip the ramen place, try Juniper instead."),method:"openai" as const,candidates:[{fields:{...emptyFields(),item:"Ramen place"},positive:false,evidence:"skip the ramen place"},{fields:{...emptyFields(),item:"Juniper"},positive:true,evidence:"try Juniper instead"}]};
+    const suggested={...unorganized("n","Maya: skip the ramen place, try Juniper instead."),method:"ai" as const,candidates:[{fields:{...emptyFields(),item:"Ramen place"},positive:false,evidence:"skip the ramen place"},{fields:{...emptyFields(),item:"Juniper"},positive:true,evidence:"try Juniper instead"}]};
     expect(rankRecords([suggested],"Maya ramen")).toMatchObject({outcome:"unavailable",degraded:true,results:[]});
   });
   it("leaves unorganized notes out of a category search and says the result is incomplete",()=>{expect(rankRecords([...records,unorganized("pending","Leo: cortado at the corner cafe")],"cortado","Café")).toMatchObject({outcome:"unavailable",degraded:true,results:[]});});
