@@ -79,3 +79,13 @@ Yuxuan pointed out that the scoring tool only covered typed notes, while screens
 With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The raw outputs are in `evals/extraction/results/`.
 
 What the numbers changed in our thinking: the cheapest model is close to the most expensive one on this set, and the commonest error for all three is a dish written into the category field, because the prompt never says what a category is. That is a prompt problem to fix and re-measure, not a reason to pay for a bigger model. The limits are written next to the results: one run each, synthetic sources, AI-assisted labels, and not the held-out set.
+
+## 22 November 2026 — one prompt change, measured before and after (Claude Code)
+
+The first run showed the same mistake on all three models: a dish in the category field. The extraction prompt said only "location, category, and reason must be explicitly supported" and never defined a category.
+
+Prompt sentence added: "category is the general kind of place in a word or two (for example restaurant, café, bakery, bar, bookshop, park, cinema); fill it only when the source names the kind of place or the place's own name contains it. A dish, drink or cuisine is not a category and belongs in reason."
+
+Re-running the same 40 sources with nothing else changed: supported fields correct went from 97.3% to 100.0% on Opus 5.5, 94.6% to 96.6% on Sonnet 5.5 and 95.9% to 99.3% on Haiku 5.5; unsupported fields fell from 2.4% to 0.6%, 6.8% to 3.0% and 4.8% to 1.7%.
+
+Two things worth remembering. First, the fix had side effects: Haiku started calling trails a "park" because that word is among the examples, and Opus wrote "kitchen" for a restaurant whose name ends in Kitchen. Examples in a prompt get copied. Second, we resisted loosening two labels that looked too strict, so that the only difference between the rounds is the prompt. Both rounds cost about $1.10 in total, and the cheapest model ended within one field of the most expensive.

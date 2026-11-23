@@ -92,15 +92,18 @@ The set has 40 synthetic sources: the 20 notes of the search set, 10 harder note
 - **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
 - **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
 
-First measurement, one run per model on 22 November 2026 ([details and limits](evals/extraction/results/2026-11-22-dev.md)):
+Measured on 22 November 2026, one run per model per prompt ([details and limits](evals/extraction/results/2026-11-22-dev.md)). Prompt 2 adds one sentence saying what a category is; nothing else changed.
 
-| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
-|---|---|---|---|---|
-| `claude-opus-5-5` | 97.3% | 2.4% | 2.3 s | $0.35 |
-| `claude-sonnet-5-5` | 94.6% | 6.8% | 1.9 s | $0.18 |
-| `claude-haiku-5-5` | 95.9% | 4.8% | 1.5 s | $0.01 |
+| Model | Prompt | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 1 | 97.3% | 2.4% | 2.3 s | $0.35 |
+| `claude-opus-5-5` | 2 | 100.0% | 0.6% | 2.1 s | $0.37 |
+| `claude-sonnet-5-5` | 1 | 94.6% | 6.8% | 1.9 s | $0.18 |
+| `claude-sonnet-5-5` | 2 | 96.6% | 3.0% | 1.9 s | $0.18 |
+| `claude-haiku-5-5` | 1 | 95.9% | 4.8% | 1.5 s | $0.01 |
+| `claude-haiku-5-5` | 2 | 99.3% | 1.7% | 1.4 s | $0.01 |
 
-These are development-set numbers from synthetic sources, not the held-out acceptance result. Most errors are a dish written into the category field, which points at the prompt. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
+These are development-set numbers from synthetic sources, and the prompt was changed after looking at the same sources, so they are not the held-out acceptance result. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
 
 ## Project map
 

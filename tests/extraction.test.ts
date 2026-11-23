@@ -56,6 +56,14 @@ describe("extraction schema and normalization", () => {
   });
 });
 
+describe("extraction instructions", () => {
+  it("say what a category is, so a dish is not written there", () => {
+    expect(EXTRACTION_INSTRUCTIONS).toContain("category is the general kind of place");
+    expect(EXTRACTION_INSTRUCTIONS).toContain("A dish, drink or cuisine is not a category");
+    expect(EXTRACTION_INSTRUCTIONS).toContain("Do not guess a city, category");
+  });
+});
+
 describe("optional real-provider boundary (SDK mocked; no live model evaluation)", () => {
   it("does not call the model or invent a result when the key is missing", async () => {
     vi.stubEnv("ANTHROPIC_API_KEY", " ");
