@@ -56,6 +56,14 @@ We asked Codex to fix and verify the three PRs, merge passing changes, and sync 
 
 The combined changes passed typecheck, 105 unit tests, 8 browser scenarios and the production build. Unit coverage in `lib/` is 96.96% lines and 91.56% branches. On the 33-query development set, keyword search finds an acceptable record in the top three for 27/29 answerable queries, but only 16/33 full responses match all labels. Three of four strict no-answer queries still return partial matches. This gives us a clearer baseline for later retrieval work; it is not the held-out evaluation. No live model calls were made.
 
+## 21 November 2026 — records get an owner (Claude Code)
+
+Yuxuan asked Claude Code what could be done while the provider decision (issue #24) and the Supabase project were still pending. It picked the half of issue #26 that needs no account: every record now stores an owner, the store only reads and writes the current owner's rows, and every API route receives the owner from one place (`lib/auth.ts`). Sign-in (issue #25) will plug in there. Until then the owner is always the single local user, so the app behaves as before.
+
+Tests were written first and failed for the expected reason (both users saw both records). Two deliberate breakages of the owner filter were then tried, and the new tests caught both. A library saved before this change is upgraded once on first open; this was checked on a copy of a real local library with seven records and one screenshot. Result: typecheck, 115 unit tests, 9 browser scenarios and the production build pass.
+
+Not done here: there is still no sign-in and no 401 for signed-out requests, so this is not yet production authorization.
+
 ## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
 
 Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.

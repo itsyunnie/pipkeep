@@ -5,10 +5,10 @@ import { guard } from "@/lib/http";
 import { extractSource } from "@/lib/extraction";
 export const runtime="nodejs";
 export const maxDuration=60;
-export async function POST(request:Request,context:{params:Promise<{id:string}>}){return guard(request,async()=>{
+export async function POST(request:Request,context:{params:Promise<{id:string}>}){return guard(request,async owner=>{
   const {revision}=revisionSchema.parse(await request.json());const id=(await context.params).id;
   if(!process.env.ANTHROPIC_API_KEY?.trim())throw new AppError("AI_UNAVAILABLE","AI extraction is not connected. Your source is saved; add the details manually.",503);
-  const store=getStore(), {record,token}=store.beginProcess(id,revision);
+  const store=getStore(owner), {record,token}=store.beginProcess(id,revision);
   try{
     const result=await extractSource({note:record.source.original_note,image:record.source.kind==="image"?store.source(id):undefined});
     const updated=store.finishProcess(id,record.revision,token,result.candidates);

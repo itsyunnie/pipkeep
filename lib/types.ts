@@ -18,3 +18,5 @@ export type SearchHit = { record: Recommendation; match: "close" | "partial"; ma
 export type SearchResponse = { outcome: "close" | "partial" | "none" | "unavailable"; results: SearchHit[]; degraded: boolean; search_mode: "keyword" };
 export type AppConfig = { mode: "local"; ai_enabled: boolean; search_mode: "keyword"; storage: "sqlite" };
 export const emptyFields = (): Fields => ({ item: null, recommender: null, location: null, category: null, reason: null });
+// The single user of a local library. Records saved before owners existed belong to this user.
+export const LOCAL_OWNER = "local";
