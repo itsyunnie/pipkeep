@@ -18,34 +18,17 @@ const fields: Fields = { item: "Juniper Noodles", recommender: "Maya", location:
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC", "base64");
 const note = "Maya: Try Juniper Noodles in Palo Alto for hand-pulled noodles.";
 
-describe("each owner's records in the store", () => {
+// The rules every store shares are in store-contract.ts. These are the parts only the local store has.
+describe("each owner's records in the local store", () => {
   let dir: string, store: LocalStore, ana: LocalStore, ben: LocalStore;
   beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "pipkeep-owner-")); store = new LocalStore(dir); ana = store.forOwner("ana"); ben = store.forOwner("ben"); });
   afterEach(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
 
-  it("lists only the owner's own records", () => {
-    const mine = ana.create({ capture_id: randomUUID(), note });
-    expect(ana.list().map(r => r.id)).toEqual([mine.id]);
-    expect(ben.list()).toEqual([]);
-  });
-
-  it("treats another owner's record ID as missing for every operation", () => {
+  it("keeps another owner's screenshot out of reach", () => {
     const r = ana.create({ capture_id: randomUUID(), note, image: { data: png, mimeType: "image/png", filename: "a.png" } });
-    expect(() => ben.get(r.id)).toThrow("not be found");
-    expect(() => ben.update(r.id, r.revision, fields)).toThrow("not be found");
     expect(() => ben.source(r.id)).toThrow("not be found");
-    expect(() => ben.beginProcess(r.id, r.revision)).toThrow("not be found");
     ben.delete(r.id);
-    expect(ana.get(r.id)).toEqual(r);
     expect(ana.source(r.id).data.equals(png)).toBe(true);
-  });
-
-  it("keeps a repeated capture ID separate between owners", () => {
-    const capture_id = randomUUID();
-    const a = ana.create({ capture_id, note }), b = ben.create({ capture_id, note: "Leo: Café Lune has quiet tables." });
-    expect(b.id).not.toBe(a.id);
-    expect(b.source.original_note).toContain("Café Lune");
-    expect(ana.create({ capture_id, note }).id).toBe(a.id);
   });
 
   it("finishes removing a deleted record for any owner after a restart", () => {
