@@ -108,7 +108,8 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
-- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup.
+- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
+- `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.

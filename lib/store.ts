@@ -3,26 +3,37 @@ import { mkdirSync, writeFileSync, renameSync, readFileSync, rmSync } from "node
 import { join, resolve, basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { AppError, normalizeFields, validateImage, captureSchema, fieldsSchema, MAX_NOTE_LENGTH } from "./validation";
-import { emptyFields, type Recommendation, type Fields, type Candidate } from "./types";
+import { emptyFields, LOCAL_OWNER, type Recommendation, type Fields, type Candidate } from "./types";
 
 type Stored = Recommendation & { image_file: string | null; mime_type: "image/png" | "image/jpeg" | null; lease: {token:string;expires:number} | null; deleted:boolean };
 export type CaptureInput = { capture_id:string; note?:string; fields?:Fields; image?:{data:Buffer;mimeType:string;filename:string}; is_sample?:boolean };
 export class LocalStore {
   private db: DatabaseSync;
   private sources: string;
+  // Every read and write below is limited to this owner's rows.
+  private owner=LOCAL_OWNER;
   constructor(public directory: string) {
     mkdirSync(directory,{recursive:true,mode:0o700});
     this.sources=join(directory,"sources"); mkdirSync(this.sources,{recursive:true,mode:0o700});
     this.db=new DatabaseSync(join(directory,"pipkeep.sqlite"));
-    this.db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS recommendations (id TEXT PRIMARY KEY,capture_id TEXT UNIQUE NOT NULL,body TEXT NOT NULL)");
+    this.db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000");
+    const table="recommendations (id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,capture_id TEXT NOT NULL,body TEXT NOT NULL,UNIQUE(owner_id,capture_id))";
+    const columns=this.db.prepare("PRAGMA table_info(recommendations)").all() as {name:string}[];
+    // A library created before owners existed is rebuilt once, keeping its order.
+    if(columns.length&&!columns.some(c=>c.name==="owner_id"))this.transaction(()=>this.db.exec(`ALTER TABLE recommendations RENAME TO recommendations_v1; CREATE TABLE ${table}; INSERT INTO recommendations(id,owner_id,capture_id,body) SELECT id,'${LOCAL_OWNER}',capture_id,body FROM recommendations_v1 ORDER BY rowid; DROP TABLE recommendations_v1`));
+    else this.db.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
     this.cleanupDeleted();
   }
   close(){this.db.close();}
+  // The same library, seen as another owner.
+  forOwner(owner:string):LocalStore {
+    const scoped=Object.create(this) as LocalStore;scoped.owner=owner;return scoped;
+  }
   private raw(id:string):Stored | null {
-    const row=this.db.prepare("SELECT body FROM recommendations WHERE id=?").get(id) as {body:string}|undefined;
+    const row=this.db.prepare("SELECT body FROM recommendations WHERE id=? AND owner_id=?").get(id,this.owner) as {body:string}|undefined;
     return row?JSON.parse(row.body):null;
   }
-  private write(record:Stored){this.db.prepare("UPDATE recommendations SET body=? WHERE id=?").run(JSON.stringify(record),record.id);}
+  private write(record:Stored){this.db.prepare("UPDATE recommendations SET body=? WHERE id=? AND owner_id=?").run(JSON.stringify(record),record.id,this.owner);}
   private public(record:Stored):Recommendation {
     const {image_file,mime_type,lease,deleted,...result}=record; void image_file;void mime_type;void lease;void deleted;
     return result;
@@ -32,7 +43,7 @@ export class LocalStore {
     try {const result=fn();this.db.exec("COMMIT");return result;} catch(error){this.db.exec("ROLLBACK");throw error;}
   }
   list():Recommendation[] {
-    return (this.db.prepare("SELECT body FROM recommendations ORDER BY rowid DESC").all() as {body:string}[]).map(r=>JSON.parse(r.body) as Stored).filter(r=>!r.deleted).map(r=>this.public(r));
+    return (this.db.prepare("SELECT body FROM recommendations WHERE owner_id=? ORDER BY rowid DESC").all(this.owner) as {body:string}[]).map(r=>JSON.parse(r.body) as Stored).filter(r=>!r.deleted).map(r=>this.public(r));
   }
   get(id:string):Recommendation {
     const r=this.raw(id);if(!r||r.deleted)throw new AppError("NOT_FOUND","This recommendation could not be found.",404);return this.public(r);
@@ -46,12 +57,12 @@ export class LocalStore {
     const fields=normalizeFields(input.fields||emptyFields());
     if(input.fields&&!fields.item)throw new AppError("ITEM_REQUIRED","Add the place name to save these details.");
     return this.transaction(()=>{
-      const existing=this.db.prepare("SELECT body FROM recommendations WHERE capture_id=?").get(input.capture_id) as {body:string}|undefined;
+      const existing=this.db.prepare("SELECT body FROM recommendations WHERE capture_id=? AND owner_id=?").get(input.capture_id,this.owner) as {body:string}|undefined;
       if(existing){const r=JSON.parse(existing.body) as Stored;if(r.deleted)throw new AppError("CAPTURE_DELETED","This capture was deleted. Start a new capture.",409);return this.public(r);}
       const id=randomUUID(), now=new Date().toISOString(), imageFile=mime?id+(mime==="image/png"?".png":".jpg"):null;
       if(input.image&&imageFile){const path=join(this.sources,imageFile);writeFileSync(path+".tmp",input.image.data,{mode:0o600});renameSync(path+".tmp",path);}
       const r:Stored={id,capture_id:input.capture_id,revision:1,status:fields.item?"ready":"needs_review",index_status:fields.item?"ready":"not_eligible",fields,source:{kind:input.image?"image":"note",original_note:note,image_url:imageFile?`/api/recommendations/${id}/source`:null,filename:input.image?basename(input.image.filename).slice(0,200):null},created_at:now,updated_at:now,method:fields.item?"manual":null,error:null,candidates:[],is_sample:!!input.is_sample,image_file:imageFile,mime_type:mime,lease:null,deleted:false};
-      try{this.db.prepare("INSERT INTO recommendations(id,capture_id,body) VALUES(?,?,?)").run(id,input.capture_id,JSON.stringify(r));}
+      try{this.db.prepare("INSERT INTO recommendations(id,owner_id,capture_id,body) VALUES(?,?,?,?)").run(id,this.owner,input.capture_id,JSON.stringify(r));}
       catch(error){if(imageFile)rmSync(join(this.sources,imageFile),{force:true});throw error;}
       return this.public(r);
     });
@@ -70,10 +81,10 @@ export class LocalStore {
   delete(id:string):void {
     this.transaction(()=>{const r=this.raw(id);if(!r)return;r.deleted=true;r.revision++;r.lease=null;this.write(r);});
     const r=this.raw(id);if(!r)return;
-    try{if(r.image_file)rmSync(join(this.sources,r.image_file),{force:true});this.db.prepare("DELETE FROM recommendations WHERE id=?").run(id);}
+    try{if(r.image_file)rmSync(join(this.sources,r.image_file),{force:true});this.db.prepare("DELETE FROM recommendations WHERE id=? AND owner_id=?").run(id,this.owner);}
     catch{throw new AppError("DELETE_INCOMPLETE","Hidden from your library. Retry deletion to finish removing the source.",503,true);}
   }
-  private cleanupDeleted(){for(const row of this.db.prepare("SELECT id,body FROM recommendations").all() as {id:string;body:string}[])if((JSON.parse(row.body) as Stored).deleted){try{this.delete(row.id);}catch{/* Keep the tombstone for an explicit retry. */}}}
+  private cleanupDeleted(){for(const row of this.db.prepare("SELECT id,owner_id,body FROM recommendations").all() as {id:string;owner_id:string;body:string}[])if((JSON.parse(row.body) as Stored).deleted){try{this.forOwner(row.owner_id).delete(row.id);}catch{/* Keep the tombstone for an explicit retry. */}}}
   source(id:string):{data:Buffer;mimeType:"image/png"|"image/jpeg"} {
     const r=this.raw(id);if(!r||r.deleted||!r.image_file||!r.mime_type)throw new AppError("NOT_FOUND","The original screenshot could not be found.",404);
     try{return {data:readFileSync(join(this.sources,r.image_file)),mimeType:r.mime_type};}catch{throw new AppError("SOURCE_MISSING","The original screenshot is missing from local storage.",404);}
@@ -100,7 +111,7 @@ export class LocalStore {
 }
 
 const stores=new Map<string,LocalStore>();
-export function getStore():LocalStore {
+export function getStore(owner:string):LocalStore {
   const dir=resolve(/* turbopackIgnore: true */ process.env.PIPKEEP_DATA_DIR||".data");
-  if(!stores.has(dir))stores.set(dir,new LocalStore(dir));return stores.get(dir)!;
+  if(!stores.has(dir))stores.set(dir,new LocalStore(dir));return stores.get(dir)!.forOwner(owner);
 }

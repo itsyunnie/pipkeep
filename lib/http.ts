@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AppError } from "./validation";
+import { currentOwner } from "./auth";
 
 export function assertLocalRequest(request:Request){
   const target=new URL(request.url), host=request.headers.get("host")||target.host;
@@ -15,4 +16,5 @@ export function failure(error:unknown):NextResponse {
   if(error instanceof SyntaxError)return NextResponse.json({error:{code:"INVALID_JSON",message:"The request could not be read. Try again.",retryable:false}},{status:400});
   return NextResponse.json({error:{code:"INTERNAL_ERROR",message:"Something could not be saved. Please try again.",retryable:true}},{status:500});
 }
-export async function guard(request:Request,action:()=>Promise<Response>|Response):Promise<Response>{try{assertLocalRequest(request);return await action();}catch(error){return failure(error);}}
+// Every route runs through here, so each one receives the owner whose records it may touch.
+export async function guard(request:Request,action:(owner:string)=>Promise<Response>|Response):Promise<Response>{try{assertLocalRequest(request);return await action(await currentOwner(request));}catch(error){return failure(error);}}
