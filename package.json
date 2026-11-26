@@ -13,11 +13,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:supabase": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/supabase-store.test.ts",
     "test:e2e": "playwright test",
     "seed": "node --import tsx scripts/seed.ts",
     "eval:search": "node --import tsx evals/search/run.ts"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.468.0",
     "next": "^16.4.6",
     "openai": "^6.0.0",
