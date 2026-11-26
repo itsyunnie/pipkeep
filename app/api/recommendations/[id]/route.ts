@@ -5,6 +5,6 @@ import { patchSchema } from "@/lib/validation";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 type Context={params:Promise<{id:string}>};
-export async function GET(request:Request,context:Context){return guard(request,async()=>NextResponse.json({record:getStore().get((await context.params).id)}));}
-export async function PATCH(request:Request,context:Context){return guard(request,async()=>{const body=patchSchema.parse(await request.json());return NextResponse.json({record:getStore().update((await context.params).id,body.revision,body.fields)});});}
-export async function DELETE(request:Request,context:Context){return guard(request,async()=>{getStore().delete((await context.params).id);return new Response(null,{status:204});});}
+export async function GET(request:Request,context:Context){return guard(request,async owner=>NextResponse.json({record:getStore(owner).get((await context.params).id)}));}
+export async function PATCH(request:Request,context:Context){return guard(request,async owner=>{const body=patchSchema.parse(await request.json());return NextResponse.json({record:getStore(owner).update((await context.params).id,body.revision,body.fields)});});}
+export async function DELETE(request:Request,context:Context){return guard(request,async owner=>{getStore(owner).delete((await context.params).id);return new Response(null,{status:204});});}
