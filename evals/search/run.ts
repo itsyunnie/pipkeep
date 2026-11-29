@@ -1,9 +1,13 @@
 // Scores a search function against the synthetic development set.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { normalize, rankRecords } from "../../lib/search";
 import { emptyFields, type Recommendation, type SearchResponse } from "../../lib/types";
+import { embeddingModel, embeddingsEnabled } from "../../lib/embeddings";
+import { fuse } from "../../lib/hybrid-search";
+import { AppError } from "../../lib/validation";
+import { loadVectors, similarities } from "./vectors";
 
 const text = z.string().trim().min(1);
 const recordSchema = z.object({
@@ -29,7 +33,7 @@ const setSchema = z.object({
   }
 });
 const responseSchema = z.object({
-  outcome: z.enum(["close", "partial", "none", "unavailable"]), degraded: z.boolean(), search_mode: z.literal("keyword"),
+  outcome: z.enum(["close", "partial", "none", "unavailable"]), degraded: z.boolean(), search_mode: z.enum(["keyword", "hybrid"]),
   results: z.array(z.object({ record: z.object({ id: text }), match: z.enum(["close", "partial"]), matched_terms: z.array(text), conflicts: z.array(text) })),
 });
 export type EvalRecord = z.infer<typeof recordSchema>;
@@ -133,14 +137,53 @@ export function format(summary: Summary): string {
   return lines.join("\n");
 }
 
+// Cosine scores measured with the real model: one per query and record.
+export type SavedSimilarities = { model: string; scores: Record<string, Record<string, number>> };
+const SAVED = resolve(process.cwd(), "evals/search/similarities.json");
+export function savedSearch(saved: SavedSimilarities): SearchFn {
+  return (records, query) => fuse(records, query, undefined, new Map(Object.entries(saved.scores[query] ?? {})));
+}
+
+// One line per query: how similar the expected records are by meaning, and which records come first.
+export function formatSimilarities(set: EvalSet, similarity: (query: string) => Map<string, number>): string {
+  const number = (value: number | undefined) => (value === undefined ? "  -  " : value.toFixed(3));
+  return set.queries.map(q => {
+    const ranked = [...similarity(q.query)].sort((a, b) => b[1] - a[1]);
+    const expected = q.expected.map(id => `${id} ${number(ranked.find(r => r[0] === id)?.[1])} (rank ${ranked.findIndex(r => r[0] === id) + 1})`).join(", ") || "none";
+    return `${q.id} ${q.kind.padEnd(10)} ${q.expectedOutcome.padEnd(7)} ${q.query.padEnd(48)} expected ${expected.padEnd(44)} top ${ranked.slice(0, 3).map(r => `${r[0]} ${number(r[1])}`).join(", ")}`;
+  }).join("\n");
+}
+
+async function main() {
+  const args = process.argv.slice(2), flags = new Set(args.filter(arg => arg.startsWith("--")));
+  const files = args.filter(arg => !arg.startsWith("--"));
+  const first = JSON.parse(readFileSync(files[0] ?? resolve(process.cwd(), "evals/search/dev-set.json"), "utf8"));
+  // A second file replaces the queries and keeps the records: `run.ts dev-set.json check-queries.json`.
+  const input: unknown = files[1] ? { ...first, ...JSON.parse(readFileSync(files[1], "utf8")) } : first;
+  if (!flags.has("--hybrid") && !flags.has("--similarities")) return evaluate(input);
+  // Keyword search needs nothing else. The hybrid run first turns every record and query into a vector.
+  if (!embeddingsEnabled()) throw new Error("Set VOYAGE_API_KEY in .env.local to evaluate hybrid search.");
+  const set = validateSet(input);
+  const vectors = await loadVectors(set.records.map(toRecommendation), set.queries.map(q => q.query), resolve(process.cwd(), "evals/search/.cache/embeddings.json"));
+  console.log(`Model ${embeddingModel()}; ${vectors.tokens} tokens embedded in this run (0 means everything came from the local cache).\n`);
+  if (flags.has("--similarities")) { console.log(formatSimilarities(set, query => similarities(vectors, query))); return null; }
+  if (flags.has("--save")) {
+    // Keeps the measured scores in the repository, so the hybrid results can be re-checked without a key (see tests/search-eval.test.ts).
+    const saved: SavedSimilarities = existsSync(SAVED) ? JSON.parse(readFileSync(SAVED, "utf8")) : { model: embeddingModel(), scores: {} };
+    if (saved.model !== embeddingModel()) throw new Error("Saved similarities come from another model.");
+    for (const q of set.queries) saved.scores[q.query] = Object.fromEntries([...similarities(vectors, q.query)].map(([id, score]) => [id, Math.round(score * 1e4) / 1e4]));
+    writeFileSync(SAVED, JSON.stringify(saved, null, 1) + "\n");
+  }
+  return evaluate(input, (records, query) => fuse(records, query, undefined, similarities(vectors, query)));
+}
+
 if (process.argv[1] && process.argv[1].endsWith("run.ts")) {
-  try {
-    const file = process.argv[2] ?? resolve(process.cwd(), "evals/search/dev-set.json");
-    const summary = evaluate(JSON.parse(readFileSync(file, "utf8")));
+  main().then(summary => {
+    if (!summary) return;
     console.log(format(summary));
     if (summary.errors) process.exitCode = 1;
-  } catch {
-    console.error("Could not evaluate: invalid dataset or unreadable file.");
+  }).catch(error => {
+    console.error(error instanceof AppError || (error instanceof Error && /^(Set VOYAGE|Saved similarities)/.test(error.message)) ? error.message : "Could not evaluate: invalid dataset or unreadable file.");
     process.exitCode = 1;
-  }
+  });
 }

@@ -16,7 +16,7 @@
     "test:supabase": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/supabase-store.test.ts",
     "test:e2e": "playwright test",
     "seed": "node --import tsx scripts/seed.ts",
-    "eval:search": "node --import tsx evals/search/run.ts"
+    "eval:search": "node --env-file-if-exists=.env.local --import tsx evals/search/run.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
