@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import set from "../evals/search/dev-set.json";
-import { baselineFailures, evaluate, format, validateSet, type Baseline, type EvalQuery, type SearchFn } from "../evals/search/run";
+import secondBatch from "../evals/search/check-queries.json";
+import thirdBatch from "../evals/search/check-queries-2.json";
+import similarities from "../evals/search/similarities.json";
+import { baselineFailures, evaluate, format, savedSearch, validateSet, type Baseline, type EvalQuery, type SavedSimilarities, type SearchFn } from "../evals/search/run";
 import { rankRecords } from "../lib/search";
 import type { SearchResponse } from "../lib/types";
 
@@ -66,6 +69,43 @@ describe("search evaluation set", () => {
     const summary = evaluate({ ...devSet, queries: [...devSet.queries, ...extra] }, (records, input) => input.startsWith("unmatched") ? empty : rankRecords(records, input));
     expect(summary.top1).toBe(baseline.top1);
     expect(baselineFailures(summary, baseline)).toEqual(expect.arrayContaining(["answerable count changed", "query count changed", "top-1 rate regressed", "top-3 rate regressed", "quality rate regressed"]));
+  });
+});
+
+// Hybrid search needs the provider, which unit tests never call. These use cosine scores measured once with the real
+// model and saved in evals/search/similarities.json, so a change to the combining rule shows up here.
+describe("hybrid search on measured similarities", () => {
+  const hybrid = savedSearch(similarities as SavedSimilarities);
+  const batch = (queries: unknown) => evaluate({ ...devSet, queries }, hybrid);
+
+  it.each(["q27", "q31"])("keeps the unsupported detail in %s partial with measured similarities", id => {
+    const result = evaluate({ ...devSet, queries: [query(id)] }, hybrid);
+    expect(result).toMatchObject({ quality: 1, wrongClose: 0 });
+  });
+
+  it("has a saved score for every query and record", () => {
+    for (const q of [...devSet.queries, ...secondBatch.queries, ...thirdBatch.queries]) expect(Object.keys(similarities.scores[q.query as keyof typeof similarities.scores] ?? {}).sort()).toEqual(devSet.records.map(r => r.id));
+  });
+
+  it("replays conservative labels on the first 33 development queries", () => {
+    expect(evaluate(devSet, hybrid)).toMatchObject({ top1: 29, top3: 29, quality: 22, partialQuality: 5, falseAny: 0, falseClose: 0, wrongClose: 0, errors: 0 });
+  });
+
+  it("replays conservative labels on the second development batch", () => {
+    expect(batch(secondBatch.queries)).toMatchObject({ answerable: 19, top1: 19, top3: 19, quality: 13, falseAny: 0, wrongClose: 0, errors: 0 });
+  });
+
+  it("replays conservative labels on the third development batch", () => {
+    expect(batch(thirdBatch.queries)).toMatchObject({ answerable: 16, top1: 15, top3: 15, quality: 13, falseAny: 1, wrongClose: 0, errors: 0 });
+  });
+
+  it("beats keyword search on every batch", () => {
+    for (const queries of [devSet.queries, secondBatch.queries, thirdBatch.queries]) {
+      const words = evaluate({ ...devSet, queries }), both = evaluate({ ...devSet, queries }, hybrid);
+      expect(both.quality).toBeGreaterThan(words.quality);
+      expect(both.falseAny).toBeLessThan(words.falseAny);
+      expect(both.top1).toBeGreaterThan(words.top1);
+    }
   });
 });
 

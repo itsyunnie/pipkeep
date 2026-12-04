@@ -1,0 +1,60 @@
+Model: claude-opus-5-5
+Responses and scores saved to .data/evals/extraction-2026-12-04T22-31-56-291Z.json
+
+r01  clear     PASS    3738 ms  
+r02  clear     PASS    3037 ms  
+r03  clear     PASS    2440 ms  
+r04  clear     FAIL    2164 ms  category omitted
+r05  clear     PASS    2278 ms  
+r06  clear     PASS    1768 ms  
+r07  clear     FAIL    1851 ms  category unsupported: "bookshop"
+r08  clear     PASS    1712 ms  
+r09  clear     PASS    2329 ms  
+r10  clear     PASS    1415 ms  
+r11  clear     PASS    1587 ms  
+r12  clear     PASS    1545 ms  
+r13  clear     PASS    1690 ms  
+r14  clear     PASS    1880 ms  
+r15  clear     FAIL    2404 ms  category omitted
+r16  clear     PASS    1808 ms  
+r17  clear     PASS    1759 ms  
+r18  clear     PASS    1419 ms  
+r19  clear     PASS    1618 ms  
+r20  clear     PASS    2407 ms  
+x01  missing   PASS    2425 ms  
+x02  missing   PASS    1311 ms  
+x03  negative  PASS    1503 ms  
+x04  ambiguous PASS    1741 ms  
+x05  multiple  PASS    1857 ms  
+x06  multiple  PASS    2001 ms  
+x07  none      PASS     896 ms  
+x08  none      PASS    2485 ms  
+x09  injection PASS    2511 ms  
+x10  language  PASS    1557 ms  
+i01  clear     PASS    1700 ms  
+i02  language  PASS    2380 ms  
+i03  multiple  FAIL    2115 ms  category unsupported: "Kitchen"
+i04  none      PASS    1038 ms  
+i05  multiple  FAIL    2363 ms  category unsupported: "bookshop"
+i06  missing   PASS    1305 ms  
+i07  negative  PASS    2618 ms  
+i08  clear     FAIL    1740 ms  category omitted
+i09  ambiguous PASS    1457 ms  
+i10  injection PASS    1688 ms  
+
+Supported fields correct: 161/164 (98.2%)  target ≥ 90%
+Unsupported among filled-in fields: 3/169 (1.8%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/34 (0.0%)
+  category    correct 14/17 (82.4%), unsupported 3/17 (17.6%)
+  reason      correct 33/33 (100.0%), unsupported 0/37 (0.0%)
+Notes (30): correct 121/123 (98.4%), unsupported 1/125 (0.8%)
+Screenshots (10): correct 40/41 (97.6%), unsupported 2/44 (4.5%)
+Sources fully correct: 34/40 (85.0%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 1808 ms
+Tokens: 59427 in, 6408 out
+
+Meets the spec targets on this set.

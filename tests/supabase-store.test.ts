@@ -95,6 +95,23 @@ describe.skipIf(!url || !publishable || !secret)("Supabase store on a real proje
       expect((await ben.client.from("recommendations").select("id")).data).toEqual([]);
     });
 
+    it("keeps another user's vectors out of reach as well", async () => {
+      const store = new SupabaseStore(ana.client, ana.id), vector = Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0));
+      const bare = await store.create({ capture_id: randomUUID(), note });
+      await store.saveVectors([{ id: mine, hash: "h", vector: Float32Array.from(vector) }]);
+      expect((await ben.client.from("recommendation_embeddings").select("recommendation_id")).data).toEqual([]);
+      expect((await ben.client.rpc("recommendation_similarities", { query: JSON.stringify(vector) })).data).toEqual([]);
+      // Ben cannot occupy Ana's record that has no vector yet, under his own name or hers.
+      for (const owner of [ben.id, ana.id]) {
+        const planted = await ben.client.from("recommendation_embeddings").insert({ recommendation_id: bare.id, owner_id: owner, content_hash: "x", embedding: vector });
+        expect(planted.error?.code).toBe("42501");
+      }
+      expect((await visitor.rpc("recommendation_similarities", { query: JSON.stringify(vector) })).error).not.toBeNull();
+      expect((await visitor.from("recommendation_embeddings").select("recommendation_id")).data ?? []).toEqual([]);
+      expect([...(await store.vectorHashes()).keys()]).toEqual([mine]);
+      await store.delete(bare.id);
+    });
+
     it("gives a visitor who is not signed in nothing", async () => {
       const read = await visitor.from("recommendations").select("id");
       expect(read.data ?? []).toEqual([]);

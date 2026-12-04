@@ -64,6 +64,46 @@ Tests were written first and failed for the expected reason (both users saw both
 
 Not done here: there is still no sign-in and no 401 for signed-out requests, so this is not yet production authorization.
 
+## 22 November 2026 — extraction scoring tool (Claude Code)
+
+Yuxuan asked where the course requires real people or real data. Claude Code checked the Final requirements and the Technical Specification: the course only asks for automated tests, while the real sources and the five-user study are our own spec's targets. We agreed to finish the synthetic side first and keep real examples for the held-out set, so they are not seen while tuning.
+
+Claude Code then wrote `evals/extraction/run.ts` and a 30-note development set with labels. The tests were written before the tool. Six deliberate breakages of the scoring (for example, letting an empty output pass, or not counting a missed recommendation) were each caught by at least one test. No model key was available, so **no extraction result was measured**; the tool refuses to run without a key instead of printing made-up numbers.
+
+Labelling by the note's text showed that some fields in the search development set are not in the notes (for example a city for the cinema). The extraction labels mark those as unsupported; the search set was left unchanged so its Alpha baseline still holds.
+
+## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
+
+Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.
+
+SDK usage was checked against the installed package's types instead of memory. That caught one difference from the OpenAI version: when a reply does not fit the schema, this SDK raises its base error class, so that case is mapped to "unusable response" explicitly. Thinking cannot be switched off on `claude-opus-5-5`, so the spec's "reasoning: none" became low effort.
+
+The stored label for extracted records changed from `openai` to `ai`. The automated provider tests mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build passed. PR #33 also records three real calls on synthetic screenshots, including English, Chinese and a mixed recommendation/warning source. Real-phone screenshots and held-out quality testing remain pending.
+
+## 22 November 2026 — first real extraction, then automatic reading (Claude Code)
+
+With Yuxuan's key in `.env.local`, Claude Code made the project's first real model calls. Three generated chat screenshots (English, Chinese with small talk, one recommendation plus one warning) were read correctly in about three seconds each, and upload → extract → search worked through the running app. The same request cost about 1.2 cents on Opus 5.5, 0.6 on Sonnet 5.5 and 0.03 on Haiku 5.5. This is a smoke test on three clean images, not a measured accuracy; one screenshot got a different category on a second run.
+
+The walk-through also showed that extraction only ran when someone opened the record and pressed a button, which does not match the proposal's "without manual organizing". A capture is now read once, automatically, right after it is saved. The browser test for this stubs the two AI answers, because the test suite runs without a key; the real path was checked by hand with a typed note, which came back filled in without pressing anything.
+
+## 22 November 2026 — screenshots in the evaluation and a first model comparison (Claude Code)
+
+Yuxuan pointed out that the scoring tool only covered typed notes, while screenshots are the main way into the product. Claude Code added 10 mock chat screenshots to the development set, each drawn from a chat stored next to it, and the tool now reports notes and screenshots separately and adds up token use.
+
+With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The score reports are in `evals/extraction/results/`; structured responses were not retained.
+
+What the numbers changed in our thinking: the cheapest model is close to the most expensive one on this set, and the commonest error for all three is a dish written into the category field, because the prompt never says what a category is. That is a prompt problem to fix and re-measure, not a reason to pay for a bigger model. The limits are written next to the results: one run each, synthetic sources, AI-assisted labels, and not the held-out set.
+
+## 22 November 2026 — one prompt change, measured before and after (Claude Code)
+
+The first run showed the same mistake on all three models: a dish in the category field. The extraction prompt said only "location, category, and reason must be explicitly supported" and never defined a category.
+
+Prompt sentence added: "category is the general kind of place in a word or two (for example restaurant, café, bakery, bar, bookshop, park, cinema); fill it only when the source names the kind of place or the place's own name contains it. A dish, drink or cuisine is not a category and belongs in reason."
+
+Re-running the same 40 sources with nothing else changed: supported fields correct went from 97.3% to 100.0% on Opus 5.5, 94.6% to 96.6% on Sonnet 5.5 and 95.9% to 99.3% on Haiku 5.5; unsupported fields fell from 2.4% to 0.6%, 6.8% to 3.0% and 4.8% to 1.7%.
+
+Two things worth remembering. First, the fix had side effects: Haiku started calling trails a "park" because that word is among the examples, and Opus wrote "kitchen" for a restaurant whose name ends in Kitchen. Examples in a prompt get copied. Second, we resisted loosening two labels that looked too strict, so that the only difference between the rounds is the prompt. Both rounds cost about $1.10 in total, and the cheapest model ended within one field of the most expensive.
+
 ## 26 November 2026 — records can live in Supabase Postgres (Claude Code)
 
 Yuxuan created the Supabase project and asked Claude Code to move records to it (issue #27). Claude Code first moved the existing store tests into one shared set that any store has to pass, ran it on the SQLite store, then wrote `lib/supabase-store.ts` and a migration with row-level security. The API routes now wait for the store, so either store fits behind them. The app itself still uses SQLite: the Supabase store needs a signed-in user, which arrives with sign-in (#25), and it refuses screenshots until private file storage exists (#28).
@@ -74,6 +114,41 @@ The migration was tried on a throwaway local Postgres (PGlite, with stand-ins fo
 
 Not done or not covered: GitHub Actions has no keys, so these tests run only on a machine that has them; they run against the team's only project; a library of more than 1,000 records is read in pages but that path is untested; the extraction lease still uses the app server's clock.
 
+## 28 November 2026 — search by meaning (Claude Code)
+
+Yuxuan asked Claude Code to start issue #5 once the provider was settled (#24) and the Postgres store was up for review. It looked up Voyage AI's current models and limits in the official documentation first, then wrote the client, a vector cache in both stores and the evaluation tooling against a stand-in provider while Yuxuan created the key. Search falls back to keywords without a key or when the provider fails.
+
+The rule that labels results was not written until real similarity scores were available. The first idea, two similarity thresholds, did not survive the data: a wrong record for "sushi in Palo Alto" scored 0.552 while a correct paraphrase scored 0.511, and mistaken-memory queries scored as high as true ones. The rule that came out uses similarity together with what the query names (a recommender, a place, a category), and one threshold.
+
+To check that the rule was not just fitted to the 33 development queries, Claude Code wrote two more batches of queries without looking at their scores. The second batch (24 queries) exposed a real fault: the rule dropped records that shared a word about the subject, so retrieval was worse than keyword search (top-3 15/19 against 17/19). The rule was revised (a match on the place alone is not a result; one word of a longer place name does not name the place; close matches are listed first). The third batch (21 queries) was then run once and the rule was left as it was.
+
+Full responses (right record first, right label, missing detail named), keyword against hybrid with `voyage-4`: 16/33 and 29/33 on the first batch, 8/24 and 22/24 on the second, 8/21 and 17/21 on the third. Results for something that was never saved fell from 8 of 14 such queries to 1. With the same rule and threshold, `voyage-4-lite` scored 27/33, 19/24 and 17/21, and `voyage-4-large` 25/33, 16/24 and 16/21; the threshold was set on `voyage-4`, so that comparison favours it. Through the running app, "pastry shop Ben likes" found the bakery whose note says "almond croissants", and "somewhere calm to get work done" found nothing although a quiet café is saved: the threshold also cuts off some true matches.
+
+The vector table and its similarity function were tried on a local Postgres, then run on the Supabase project by Claude Code at Yuxuan's request; `pnpm test:supabase` passes 32 tests there, including that one user cannot read, search or attach vectors to another user's records. The measured similarity scores are saved in the repository, so unit tests replay all three batches without a key. Eight deliberate breakages (for example counting a place-only match, ignoring what the query names, rebuilding every vector on each search) were each caught by at least one test.
+
+Not done or not covered: all three batches use the same 20 synthetic records, and Claude Code wrote and labelled the second and third batches, so none of this is the human-labelled held-out set the spec asks for. The threshold sits in a narrow gap (0.552 to 0.572 on these queries). Two unsupported-detail queries ("a bakery that only opens on Sunday", "coffee near campus") are now labelled close, which keyword search got right; telling those apart needs more than similarity. A Voyage account without a payment method allows 3 requests a minute.
+
+## 4 December 2026 — extraction review fixes (Codex)
+
+Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
+
+## 4 December 2026 — delayed configuration (Codex)
+
+A browser regression showed that a new capture was not read if the AI configuration arrived after its dialog opened. The dialog now waits for configuration and skips automatic extraction once the user starts editing. Loading the configuration separately also keeps an older library response from hiding a newly saved capture. Browser checks cover delayed configuration, unsaved and saved manual details, and reopening without another extraction.
+
+## 4 December 2026 — extraction label review (Codex)
+
+The category labels did not match the revised prompt: every category was optional, and some accepted a dish, cuisine or guessed place type. Codex corrected the labels and added checks for omitted explicit categories and inferred types. Completed evaluation runs now keep structured responses, the prompt and labels locally for rescoring. The November results remain marked as historical; no new model calls were made for this review.
+
+## 4 December: search review fixes
+
+Codex reviewed the database and semantic-search PRs. Replaying the saved scores showed that similarity removed the warning for unsupported opening hours and campus proximity. We kept the fusion order and made unverified words partial, and corrected the UI to show the mode used for each search. The offline replay is recorded in `evals/search/results/2026-12-04-*-conservative.txt`; it uses the existing scores, not new API calls. Retrieval counts stayed the same, while full-response scores fell because true paraphrases also remain partial.
+
+Checks: typecheck, 168 unit tests, 10 browser tests and production build passed. The 30 real-Supabase tests were skipped because this review had no project credentials.
+
+## 4 December: search data notice
+
+Codex added a short notice beside search explaining that Voyage receives searchable notes, saved details and queries when search by meaning is enabled. It remains visible after keyword fallback, since text may already have been sent. The notice is connected to the input for screen readers. Typecheck and the existing response-mode browser scenario passed, including the notice at 390px without horizontal overflow. No model calls or ranking changes were made.
 
 ## 4 December 2026 — email/password sign-in (Codex)
 

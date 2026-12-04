@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync, renameSync, readFileSync, rmSync } from "node
 import { join, resolve, basename } from "node:path";
 import { randomUUID } from "node:crypto";
 import { AppError, normalizeFields, validateImage, captureSchema, fieldsSchema, MAX_NOTE_LENGTH } from "./validation";
+import { cosine } from "./embeddings";
 import { emptyFields, LOCAL_OWNER, type Recommendation, type Fields, type Candidate } from "./types";
 
 type Stored = Recommendation & { image_file: string | null; mime_type: "image/png" | "image/jpeg" | null; lease: {token:string;expires:number} | null; deleted:boolean };
@@ -19,7 +20,13 @@ export interface Store {
   beginProcess(id:string,revision:number):Awaitable<{record:Recommendation;token:string}>;
   finishProcess(id:string,revision:number,token:string,candidates:Candidate[]):Awaitable<Recommendation>;
   failProcess(id:string,revision:number,token:string,message:string):Awaitable<void>;
+  // Vectors let search compare by meaning. They are a cache: each is kept with a fingerprint of the text it was made from.
+  vectorHashes():Awaitable<Map<string,string>>;
+  saveVectors(items:VectorInput[]):Awaitable<void>;
+  // Cosine similarity between the query vector and each of this owner's records that has a vector.
+  similarities(query:Float32Array):Awaitable<Map<string,number>>;
 }
+export type VectorInput={id:string;hash:string;vector:Float32Array};
 export const LEASE_MS=55000;
 // Checks a new capture and returns the note and details as they will be stored.
 export function prepareCapture(input:CaptureInput):{note:string|null;fields:Fields} {
@@ -40,7 +47,7 @@ export function confirmedFields(input:Fields):Fields {
 // One clear, positive recommendation is saved as it is. Anything else waits for a person to review it.
 export function settle(candidates:Candidate[]):Pick<Recommendation,"fields"|"candidates"|"status"|"index_status"|"method"> {
   const one=candidates.length===1&&candidates[0].positive&&!!candidates[0].fields.item;
-  return {fields:one?normalizeFields(candidates[0].fields):emptyFields(),candidates:one?[]:candidates,status:one?"ready":"needs_review",index_status:one?"ready":"not_eligible",method:"openai"};
+  return {fields:one?normalizeFields(candidates[0].fields):emptyFields(),candidates:one?[]:candidates,status:one?"ready":"needs_review",index_status:one?"ready":"not_eligible",method:"ai"};
 }
 export class LocalStore implements Store {
   private db: DatabaseSync;
@@ -57,6 +64,7 @@ export class LocalStore implements Store {
     // A library created before owners existed is rebuilt once, keeping its order.
     if(columns.length&&!columns.some(c=>c.name==="owner_id"))this.transaction(()=>this.db.exec(`ALTER TABLE recommendations RENAME TO recommendations_v1; CREATE TABLE ${table}; INSERT INTO recommendations(id,owner_id,capture_id,body) SELECT id,'${LOCAL_OWNER}',capture_id,body FROM recommendations_v1 ORDER BY rowid; DROP TABLE recommendations_v1`));
     else this.db.exec(`CREATE TABLE IF NOT EXISTS ${table}`);
+    this.db.exec("CREATE TABLE IF NOT EXISTS embeddings (owner_id TEXT NOT NULL,id TEXT NOT NULL,hash TEXT NOT NULL,vector BLOB NOT NULL,PRIMARY KEY(owner_id,id))");
     this.cleanupDeleted();
   }
   close(){this.db.close();}
@@ -110,7 +118,7 @@ export class LocalStore implements Store {
   delete(id:string):void {
     this.transaction(()=>{const r=this.raw(id);if(!r)return;r.deleted=true;r.revision++;r.lease=null;this.write(r);});
     const r=this.raw(id);if(!r)return;
-    try{if(r.image_file)rmSync(join(this.sources,r.image_file),{force:true});this.db.prepare("DELETE FROM recommendations WHERE id=? AND owner_id=?").run(id,this.owner);}
+    try{if(r.image_file)rmSync(join(this.sources,r.image_file),{force:true});this.db.prepare("DELETE FROM embeddings WHERE id=? AND owner_id=?").run(id,this.owner);this.db.prepare("DELETE FROM recommendations WHERE id=? AND owner_id=?").run(id,this.owner);}
     catch{throw new AppError("DELETE_INCOMPLETE","Hidden from your library. Retry deletion to finish removing the source.",503,true);}
   }
   private cleanupDeleted(){for(const row of this.db.prepare("SELECT id,owner_id,body FROM recommendations").all() as {id:string;owner_id:string;body:string}[])if((JSON.parse(row.body) as Stored).deleted){try{this.forOwner(row.owner_id).delete(row.id);}catch{/* Keep the tombstone for an explicit retry. */}}}
@@ -134,6 +142,19 @@ export class LocalStore implements Store {
   }
   failProcess(id:string,revision:number,token:string,message:string):void {
     this.transaction(()=>{const r=this.raw(id);if(!r||r.deleted||r.revision!==revision||r.lease?.token!==token)return;r.status="failed";r.error=message;r.lease=null;r.revision++;r.updated_at=new Date().toISOString();this.write(r);});
+  }
+  vectorHashes():Map<string,string> {
+    return new Map((this.db.prepare("SELECT id,hash FROM embeddings WHERE owner_id=?").all(this.owner) as {id:string;hash:string}[]).map(r=>[r.id,r.hash]));
+  }
+  saveVectors(items:VectorInput[]):void {
+    this.transaction(()=>{for(const item of items){
+      const r=this.raw(item.id);if(!r||r.deleted)continue;
+      this.db.prepare("INSERT OR REPLACE INTO embeddings(owner_id,id,hash,vector) VALUES(?,?,?,?)").run(this.owner,item.id,item.hash,new Uint8Array(item.vector.buffer,item.vector.byteOffset,item.vector.byteLength));
+    }});
+  }
+  similarities(query:Float32Array):Map<string,number> {
+    const rows=this.db.prepare("SELECT id,vector FROM embeddings WHERE owner_id=?").all(this.owner) as {id:string;vector:Uint8Array}[];
+    return new Map(rows.map(r=>[r.id,cosine(query,new Float32Array(r.vector.slice().buffer))]));
   }
   private checkLease(r:Stored,token:string){if(!r.lease||r.lease.token!==token||r.lease.expires<Date.now())throw new AppError("STALE_PROCESS","This extraction expired. Reopen the record and retry.",409,true);}
 }
