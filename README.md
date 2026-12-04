@@ -81,12 +81,12 @@ Typecheck, unit coverage, browser tests and build also run in GitHub Actions on 
 
 ## Search
 
-Without a Voyage key, search matches the words of the query against saved details and notes. With `VOYAGE_API_KEY` set, it also compares by meaning, so "that Italian place in NYC" finds a note that only says "handmade pasta" and "New York". Each record's vector is made once and remade only when its text changes; a search sends the query, and any records that still need a vector, to Voyage. If Voyage fails or is rate-limited, the search quietly uses keywords only.
+Without a Voyage key, search matches the words of the query against saved details and notes. With `VOYAGE_API_KEY` set, it also compares by meaning, so "that Italian place in NYC" finds a note that only says "handmade pasta" and "New York". Each record's vector is made once and remade only when its text changes; a search sends the query, and any records that still need a vector, to Voyage. If Voyage fails or is rate-limited, the search uses keywords only and the results say so.
 
 The two rankings are fused, and each result is labelled:
 
-- **close**: every word of the query is in the record, or the record is similar enough in meaning and lacks nothing the query names.
-- **partial**: the record shares a word about the subject, or is similar but lacks a person, place or category the query names, or comes from the person the query names. The missing words are listed.
+- **close**: every searchable word of the query is in the record.
+- **partial**: the record shares a word about the subject, is similar in meaning, or comes from the person the query names, but some query words are unverified. Those words are listed. Similarity helps find a record; it does not confirm extra details.
 - left out: a record that only shares the place, or nothing. A search for something never saved returns no result.
 
 A Voyage account without a payment method is limited to 3 requests a minute, which is not enough for a demo. Adding a payment method lifts the limit; the free allowance still applies.
@@ -95,18 +95,18 @@ A Voyage account without a payment method is limited to 3 requests a minute, whi
 
 `pnpm eval:search` scores keyword search on 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning. `pnpm eval:search --hybrid` scores the combined search (needs a Voyage key); a second file replaces the queries, for example `pnpm eval:search evals/search/dev-set.json evals/search/check-queries.json --hybrid`.
 
-Measured on 28 November 2026 with `voyage-4`, on the same 20 synthetic records. "Full response" means the first result is an expected record, the close/partial/none label is right and a partial match names what is missing.
+Keyword results and `voyage-4` similarity scores were measured on 28 November 2026 on the same 20 synthetic records. Hybrid rows below replay those saved scores offline on 4 December with conservative partial labels; no new model calls. "Full response" means the first result is an expected record, the close/partial/none label is right and a partial match names what is missing.
 
 | Queries | Search | Top-1 | Top-3 | Full response | Results for something never saved | Unsupported detail called close |
 |---|---|---|---|---|---|---|
 | First 33 (the rule was designed on these) | keyword | 23/29 | 27/29 | 16/33 | 3/4 | 0/6 |
-| | hybrid | 29/29 | 29/29 | 29/33 | 0/4 | 2/6 |
+| | hybrid | 29/29 | 29/29 | 22/33 | 0/4 | 0/6 |
 | Second 24 (the rule was revised on these) | keyword | 14/19 | 17/19 | 8/24 | 2/5 | 0/5 |
-| | hybrid | 19/19 | 19/19 | 22/24 | 0/5 | 0/5 |
-| Third 21 (run once, rule not changed after) | keyword | 9/16 | 13/16 | 8/21 | 3/5 | 0/4 |
-| | hybrid | 15/16 | 15/16 | 17/21 | 1/5 | 0/4 |
+| | hybrid | 19/19 | 19/19 | 13/24 | 0/5 | 0/5 |
+| Third 21 (ranking not tuned on these) | keyword | 9/16 | 13/16 | 8/21 | 3/5 | 0/4 |
+| | hybrid | 15/16 | 15/16 | 13/21 | 1/5 | 0/4 |
 
-These are development results, not acceptance results: the records are synthetic, Claude Code wrote and labelled the second and third batches, and the spec's held-out set does not exist yet. The write-up, the model comparison and the known failures are in `evals/search/results/`. The measured similarity scores are saved in `evals/search/similarities.json`, so the unit tests replay the hybrid results without a key.
+These are development results, not acceptance results: the records are synthetic, Claude Code wrote and labelled the second and third batches, and the spec's held-out set does not exist yet. The write-up, the model comparison and the known failures are in `evals/search/results/`. The measured similarity scores are saved in `evals/search/similarities.json`. Run `pnpm eval:search --saved` to replay them without a key; pass either query file for the other batches. Retrieval stays the same, but many valid paraphrases now remain partial. The old scores and the offline replay are both kept in `evals/search/results/`.
 
 ## Project map
 

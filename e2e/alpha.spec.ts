@@ -150,9 +150,40 @@ test("ignored-word searches ask for specifics; an unorganized note is found by i
     const card=page.locator(".record-card",{hasText:"A friend mentioned espresso"});
     await expect(card).toHaveCount(1);
     await expect(card.locator(".review-label")).toHaveText("Needs review");
-    await expect(card.locator(".match-label")).toHaveText("Keyword match");
+    await expect(card.locator(".match-label")).toHaveText("Close match");
     await expect(page.locator(".incomplete-notice")).toHaveCount(0);
   } finally {
     await request.delete(`/api/recommendations/${record.id}`);
   }
+});
+
+
+test("search feedback follows the response mode and clears after a hybrid search",async({page,request})=>{
+  const created=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"Leo: quiet coffee tables",fields:{...emptyFields(),item:"Quiet Cafe"}}});
+  const {record}=await created.json();
+  try {
+    await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:false,search_mode:"hybrid",storage:"sqlite"}}));
+    await page.route("**/api/search",route=>{
+      const query=route.request().postDataJSON().query;
+      const mode=query==="coffee"?"keyword":"hybrid";
+      const empty=query==="no nearby result";
+      return route.fulfill({json:{outcome:empty?"none":mode==="keyword"?"close":"partial",degraded:false,search_mode:mode,results:empty?[]:[{record,match:mode==="keyword"?"close":"partial",matched_terms:["coffee"],conflicts:mode==="keyword"?[]:["Not found in this saved source: calm"]}]}});
+    });
+    await page.goto("/");
+    await expect(page.locator(".search-explainer")).toContainText("Words and meaning");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("coffee");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.locator(".search-explainer")).toContainText("Keyword search");
+    await expect(page.getByText("This search used keywords only.",{exact:true})).toBeVisible();
+    await expect(page.locator(".match-label")).toHaveText("Close match");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("calm coffee");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.locator(".search-explainer")).toContainText("Words and meaning");
+    await expect(page.getByText("This search used keywords only.",{exact:true})).toHaveCount(0);
+    await expect(page.locator(".match-label")).toHaveText("Partial match");
+    await expect(page.locator(".match-detail")).toContainText("calm");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("no nearby result");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.getByText("Try a name, a location or a different description from the original note.",{exact:true})).toBeVisible();
+  } finally { await request.delete(`/api/recommendations/${record.id}`); }
 });

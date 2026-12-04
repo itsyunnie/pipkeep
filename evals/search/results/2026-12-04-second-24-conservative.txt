@@ -1,0 +1,31 @@
+Offline replay of saved voyage-4 similarities from 28 November. Conservative partial-match labels; no new model calls.
+
+c01  top1  partial FAIL thai lunch deal                              got r12
+c02  top1  partial FAIL where to climb as a newbie in the city       got r16,r04
+c03  top1  partial FAIL Carlos's taco spot                           got r10,r20,r02
+c04  top1  partial FAIL breakfast place that opens really early      got r20,r05,r03
+c05  top1  partial FAIL somewhere to read with a cup of tea          got r13
+c06  top1  partial FAIL night market Wei mentioned                   got r18,r15
+c07  top1  partial FAIL soup after walking on the beach              got r19,r01
+c08  top1  close   PASS tonkotsu                                     got r02
+c09  top1  close   PASS outdoor seating coffee                       got r04,r03
+c10  top1  close   PASS pork dumplings                               got r15
+c11  top1  partial FAIL Priya's brunch recommendation                got r17,r04,r02
+c12  top1  partial FAIL easy evening stroll with pretty light        got r08
+c13  top1  partial FAIL used books                                   got r07
+c14  top1  partial FAIL Maya 推荐的面馆                                   got r01
+m01  top1  partial PASS Leo's bakery                                 got r03,r14,r05
+m02  top1  partial PASS ramen in Cupertino                           got r02
+m03  top1  partial PASS Aisha's dumpling place                       got r12,r15,r02
+m04  top1  partial PASS the cinema in Palo Alto                      got r14
+m05  top1  partial PASS vegan bakery                                 got r05,r06,r20
+n01  none  none    PASS hot pot                                      got -
+n02  none  none    PASS yoga studio in Menlo Park                    got -
+n03  none  none    PASS ice cream                                    got -
+n04  none  none    PASS Vietnamese pho in San Jose                   got -
+n05  none  none    PASS wine bar                                     got -
+
+Retrieval IDs: top-1 19/19, top-3 19/19
+Full response (ID + outcome + conflict): 13/24; partial cases 5/5; wrong close 0/5
+Strict no-answer: false any 0/5, false close 0/5
+Search errors: 0/24

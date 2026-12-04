@@ -87,3 +87,9 @@ Full responses (right record first, right label, missing detail named), keyword 
 The vector table and its similarity function were tried on a local Postgres, then run on the Supabase project by Claude Code at Yuxuan's request; `pnpm test:supabase` passes 32 tests there, including that one user cannot read, search or attach vectors to another user's records. The measured similarity scores are saved in the repository, so unit tests replay all three batches without a key. Eight deliberate breakages (for example counting a place-only match, ignoring what the query names, rebuilding every vector on each search) were each caught by at least one test.
 
 Not done or not covered: all three batches use the same 20 synthetic records, and Claude Code wrote and labelled the second and third batches, so none of this is the human-labelled held-out set the spec asks for. The threshold sits in a narrow gap (0.552 to 0.572 on these queries). Two unsupported-detail queries ("a bakery that only opens on Sunday", "coffee near campus") are now labelled close, which keyword search got right; telling those apart needs more than similarity. A Voyage account without a payment method allows 3 requests a minute.
+
+## 4 December: search review fixes
+
+Codex reviewed the database and semantic-search PRs. Replaying the saved scores showed that similarity removed the warning for unsupported opening hours and campus proximity. We kept the fusion order and made unverified words partial, and corrected the UI to show the mode used for each search. The offline replay is recorded in `evals/search/results/2026-12-04-*-conservative.txt`; it uses the existing scores, not new API calls. Retrieval counts stayed the same, while full-response scores fell because true paraphrases also remain partial.
+
+Checks: typecheck, 168 unit tests, 10 browser tests and production build passed. The 30 real-Supabase tests were skipped because this review had no project credentials.

@@ -160,6 +160,7 @@ async function main() {
   const first = JSON.parse(readFileSync(files[0] ?? resolve(process.cwd(), "evals/search/dev-set.json"), "utf8"));
   // A second file replaces the queries and keeps the records: `run.ts dev-set.json check-queries.json`.
   const input: unknown = files[1] ? { ...first, ...JSON.parse(readFileSync(files[1], "utf8")) } : first;
+  if (flags.has("--saved")) return evaluate(input, savedSearch(JSON.parse(readFileSync(SAVED, "utf8"))));
   if (!flags.has("--hybrid") && !flags.has("--similarities")) return evaluate(input);
   // Keyword search needs nothing else. The hybrid run first turns every record and query into a vector.
   if (!embeddingsEnabled()) throw new Error("Set VOYAGE_API_KEY in .env.local to evaluate hybrid search.");
