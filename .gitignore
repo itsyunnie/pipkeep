@@ -9,3 +9,6 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .DS_Store
+.next-auth-e2e/
+playwright-auth-report/
+evals/search/.cache/

@@ -8,6 +8,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     signal: AbortSignal.timeout(65_000),
     ...init,
   });
+  if (response.status === 401 && !url.startsWith("/api/auth/") && typeof window !== "undefined") window.location.replace("/login");
   if (response.status === 204) return undefined as T;
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new RequestError(data?.error?.message || "This request could not finish. Please try again.", response.status);
