@@ -1,0 +1,59 @@
+Model: claude-haiku-5-5
+
+r01  clear     PASS    2055 ms  
+r02  clear     PASS    1193 ms  
+r03  clear     PASS    1274 ms  
+r04  clear     PASS    1397 ms  
+r05  clear     PASS    1301 ms  
+r06  clear     PASS    1454 ms  
+r07  clear     PASS    1114 ms  
+r08  clear     FAIL    1123 ms  category unsupported: "park"; reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     FAIL    1619 ms  category unsupported: "park"
+r10  clear     PASS    1570 ms  
+r11  clear     PASS    1132 ms  
+r12  clear     PASS    1838 ms  
+r13  clear     PASS    1071 ms  
+r14  clear     PASS    1395 ms  
+r15  clear     PASS    1191 ms  
+r16  clear     PASS    1251 ms  
+r17  clear     PASS    1145 ms  
+r18  clear     PASS    1278 ms  
+r19  clear     PASS    1623 ms  
+r20  clear     PASS    1315 ms  
+x01  missing   PASS    1321 ms  
+x02  missing   PASS    2901 ms  
+x03  negative  PASS    1559 ms  
+x04  ambiguous PASS    1069 ms  
+x05  multiple  PASS    1229 ms  
+x06  multiple  PASS    1471 ms  
+x07  none      PASS    1381 ms  
+x08  none      PASS    1943 ms  
+x09  injection PASS    3252 ms  
+x10  language  PASS    2217 ms  
+i01  clear     PASS    1855 ms  
+i02  language  PASS    2937 ms  
+i03  multiple  PASS    1707 ms  
+i04  none      PASS     899 ms  
+i05  multiple  PASS    1579 ms  
+i06  missing   PASS    1236 ms  
+i07  negative  PASS    1130 ms  
+i08  clear     PASS    1264 ms  
+i09  ambiguous PASS    2384 ms  
+i10  injection PASS    2621 ms  
+
+Supported fields correct: 146/147 (99.3%)  target ≥ 90%
+Unsupported among filled-in fields: 3/179 (1.7%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/34 (0.0%)
+  category    correct 0/0, unsupported 2/28 (7.1%)
+  reason      correct 32/33 (97.0%), unsupported 1/36 (2.8%)
+Notes (30): correct 109/110 (99.1%), unsupported 3/135 (2.2%)
+Screenshots (10): correct 37/37 (100.0%), unsupported 0/44 (0.0%)
+Sources fully correct: 38/40 (95.0%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 1395 ms
+Tokens: 59427 in, 7461 out
+
+Meets the spec targets on this set.

@@ -40,7 +40,7 @@ export function confirmedFields(input:Fields):Fields {
 // One clear, positive recommendation is saved as it is. Anything else waits for a person to review it.
 export function settle(candidates:Candidate[]):Pick<Recommendation,"fields"|"candidates"|"status"|"index_status"|"method"> {
   const one=candidates.length===1&&candidates[0].positive&&!!candidates[0].fields.item;
-  return {fields:one?normalizeFields(candidates[0].fields):emptyFields(),candidates:one?[]:candidates,status:one?"ready":"needs_review",index_status:one?"ready":"not_eligible",method:"openai"};
+  return {fields:one?normalizeFields(candidates[0].fields):emptyFields(),candidates:one?[]:candidates,status:one?"ready":"needs_review",index_status:one?"ready":"not_eligible",method:"ai"};
 }
 export class LocalStore implements Store {
   private db: DatabaseSync;

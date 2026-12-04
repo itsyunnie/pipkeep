@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Check, ExternalLink, FileText, Image as ImageIcon, LoaderCircle, PencilLine, Sparkles, Trash2 } from "lucide-react";
 import { FIELD_KEYS, type AppConfig, type Fields, type Recommendation } from "@/lib/types";
 import { Modal } from "./Modal";
@@ -9,8 +9,8 @@ import { api, errorMessage, jsonBody, RequestError } from "./api";
 const labels = { item: "Place or recommendation", recommender: "Recommended by", location: "Location", category: "Category", reason: "Why keep it?" };
 const placeholders = { item: "Name the place you want to remember", recommender: "Who told you about it?", location: "Neighborhood, city or a familiar landmark", category: "Restaurant, café, outdoors…", reason: "What made this recommendation worth keeping?" };
 
-export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
-  initial: Recommendation; config: AppConfig | null; onClose: () => void;
+export function RecordDialog({ initial, config, readOnOpen = false, onClose, onChange, onDelete }: {
+  initial: Recommendation; config: AppConfig | null; readOnOpen?: boolean; onClose: () => void;
   onChange: (record: Recommendation) => void; onDelete: (id: string) => void;
 }) {
   const [record, setRecord] = useState(initial);
@@ -21,6 +21,7 @@ export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [stale, setStale] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const readStarted = useRef(false);
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy("save"); setError(""); setMessage("");
     try {
@@ -34,7 +35,8 @@ export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
     try { const result = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`); setRecord(result.record); setFields(result.record.fields); onChange(result.record); setStale(false); setDirty(false); setMessage("Loaded the latest saved details."); }
     catch (error) { setError(errorMessage(error)); } finally { setBusy(null); }
   }
-  async function extract() {
+  const extract = useCallback(async () => {
+    readStarted.current = true;
     setBusy("extract"); setError(""); setMessage("");
     try {
       const result = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}/process`, { method: "POST", ...jsonBody({ revision: record.revision }) });
@@ -45,7 +47,14 @@ export function RecordDialog({ initial, config, onClose, onChange, onDelete }: {
       // Processing may increment the server revision even when a provider fails.
       try { const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`); setRecord(latest.record); onChange(latest.record); } catch { /* Preserve the last visible source if refresh also fails. */ }
     } finally { setBusy(null); }
-  }
+  }, [record.id, record.revision, onChange]);
+  // Wait for config, but leave the details alone once the user starts organizing.
+  // The ref also keeps React's development double-run from sending a capture twice.
+  useEffect(() => {
+    if (dirty || record.method !== null) readStarted.current = true;
+    if (!readOnOpen || !config?.ai_enabled || busy || readStarted.current) return;
+    void extract();
+  }, [readOnOpen, config?.ai_enabled, dirty, record.method, busy, extract]);
   async function remove() {
     setBusy("delete"); setError("");
     try { await api<void>(`/api/recommendations/${record.id}`, { method: "DELETE" }); onDelete(record.id); }

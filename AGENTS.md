@@ -4,7 +4,7 @@ Read README.md, docs/superpowers/specs/2026-11-02-alpha-design.md and the implem
 
 ## Scope
 - Local Alpha for CS146S: actual durable source capture, manual organization, CRUD, keyword retrieval, responsive UI and truthful evidence.
-- Optional OpenAI extraction is a separate integration, disabled without a key. Never fabricate model results or live validation.
+- Optional Claude extraction (Anthropic SDK) is a separate integration, disabled without a key. Never fabricate model results or live validation.
 - Supabase authentication/RLS/storage, vector search, cloud deployment and formal evaluation remain backlog work.
 
 ## Invariants
