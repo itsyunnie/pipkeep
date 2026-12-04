@@ -9,7 +9,7 @@ export const runtime="nodejs";
 export const maxDuration=120;
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){return guard(request,async owner=>{
   const {revision}=revisionSchema.parse(await request.json());const id=(await context.params).id;
-  if(!process.env.OPENAI_API_KEY?.trim())throw new AppError("AI_UNAVAILABLE","AI extraction is not connected. Your source is saved; add the details manually.",503);
+  if(!process.env.ANTHROPIC_API_KEY?.trim())throw new AppError("AI_UNAVAILABLE","AI extraction is not connected. Your source is saved; add the details manually.",503);
   const store=await getRequestStore(owner);
   const saved=await store.get(id);
   const image=saved.source.kind==="image"?await store.source(id):undefined;

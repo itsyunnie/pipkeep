@@ -14,13 +14,9 @@ function contains(text:string,term:string,allowPlural=true):boolean{
 }
 // A note the user typed is their own text, so it is searchable before it is organized.
 // Sources waiting on unconfirmed AI suggestions stay out until someone confirms them.
-function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="openai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
+function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="ai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
 export function rankRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
-  const inCategory=(r:Recommendation)=>!category||normalize(r.fields.category||"")===normalize(category);
-  // Unorganized notes have no category yet, so they are only searched when no category is selected.
-  const searched=records.filter(r=>r.status==="ready"?inCategory(r):!category&&plainNote(r));
-  // An unclassified capture may belong to the selected category once reviewed.
-  const degraded=records.some(r=>r.status!=="ready"&&!searched.includes(r)&&(!r.fields.category||inCategory(r)));
+  const {searched,degraded}=searchScope(records,category);
   const terms=queryTerms(query);
   if(!terms.length)return {outcome:degraded?"unavailable":"none",results:[],degraded,search_mode:"keyword"};
   const ranked=searched.map(record=>{
@@ -35,3 +31,14 @@ export function rankRecords(records:Recommendation[],query:string,category?:stri
   const results=ranked.slice(0,20).map(r=>r.hit);
   return {outcome:results.length?results[0].match:degraded?"unavailable":"none",results,degraded,search_mode:"keyword"};
 }
+// Which records a search looks at, and whether leaving the others out makes the answer incomplete.
+export function searchScope(records:Recommendation[],category?:string):{searched:Recommendation[];degraded:boolean} {
+  const inCategory=(r:Recommendation)=>!category||normalize(r.fields.category||"")===normalize(category);
+  // Unorganized notes have no category yet, so they are only searched when no category is selected.
+  const searched=records.filter(r=>r.status==="ready"?inCategory(r):!category&&plainNote(r));
+  // An unclassified capture may belong to the selected category once reviewed.
+  const degraded=records.some(r=>r.status!=="ready"&&!searched.includes(r)&&(!r.fields.category||inCategory(r)));
+  return {searched,degraded};
+}
+// Whether a piece of saved text contains a query term, by the same rules ranking uses.
+export function hasTerm(text:string,term:string):boolean{return contains(normalize(text),term);}

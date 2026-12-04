@@ -17,7 +17,7 @@ describe("extraction requests with a cloud allowance", () => {
   beforeEach(() => {
     vi.clearAllMocks(); vi.stubEnv("VERCEL", ""); vi.stubEnv("PIPKEEP_STORAGE", "supabase");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co"); vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-    vi.stubEnv("OPENAI_API_KEY", "test-placeholder-not-a-real-key"); vi.stubEnv("PIPKEEP_DAILY_EXTRACTION_LIMIT", "");
+    vi.stubEnv("ANTHROPIC_API_KEY", "test-placeholder-not-a-real-key"); vi.stubEnv("PIPKEEP_DAILY_EXTRACTION_LIMIT", "");
     directory = mkdtempSync(join(tmpdir(), "pipkeep-limit-")); root = new LocalStore(directory); own = root.forOwner("verified-owner");
     mocks.getUser.mockResolvedValue({ data: { user: { id: "verified-owner" } }, error: null });
     mocks.getStore.mockImplementation((owner: string) => root.forOwner(owner));
@@ -58,7 +58,7 @@ describe("extraction requests with a cloud allowance", () => {
     const record = capture(own); expect((await processRecord(record.id, record.revision)).status).toBe(401); expect(mocks.rpc).not.toHaveBeenCalled();
   });
   it("does not reserve quota when the provider is not configured", async () => {
-    vi.stubEnv("OPENAI_API_KEY", ""); const record = capture(own);
+    vi.stubEnv("ANTHROPIC_API_KEY", ""); const record = capture(own);
     expect((await processRecord(record.id, record.revision)).status).toBe(503);
     expect(mocks.rpc).not.toHaveBeenCalled(); expect(own.get(record.id).revision).toBe(record.revision);
   });

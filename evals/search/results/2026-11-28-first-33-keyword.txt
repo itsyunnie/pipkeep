@@ -1,0 +1,39 @@
+$ node --env-file-if-exists=.env.local --import tsx evals/search/run.ts
+q01  top1  close   PASS Maya noodles Palo Alto                       got r01,r20,r07
+q02  top1  partial FAIL that noodle place Maya told me about         got r01
+q03  top1  close   PASS ramen Mountain View                          got r02,r14,r09
+q04  top1  close   PASS quiet cafe to study                          got r03,r19,r13
+q05  top1  close   PASS cortado Redwood City                         got r04
+q06  top1  close   PASS croissant bakery Menlo Park                  got r05,r06,r20
+q07  top1  partial FAIL Ben's sourdough recommendation               got r06,r05,r02
+q08  top1  close   PASS secondhand bookshop with chairs              got r07,r13
+q09  top1  close   PASS sunset walk by the marsh                     got r08,r19
+q10  top1  close   PASS pasta place Jason recommended in New York    got r11
+q11  top1  close   PASS green curry Sunnyvale                        got r12
+q12  top1  close   PASS dumplings Cupertino                          got r15
+q13  top1  close   PASS beginner bouldering gym                      got r16
+q14  top1  close   PASS Mediterranean brunch patio                   got r17
+q15  top1  partial FAIL bagels early morning Palo Alto               got r20,r01,r07
+q16  MISS  partial FAIL Sofia's hike in Palo Alto                    got r07,r01,r20
+q17  FALSE partial FAIL sushi in Palo Alto                           got r01,r20,r07
+q18  none  none    PASS Korean barbecue                              got -
+q19  FALSE partial FAIL pizza Mountain View                          got r02,r14,r09
+q20  FALSE partial FAIL rooftop bar San Francisco                    got r16,r06,r10
+q21  top3  partial FAIL Jason recommended a bakery                   got r05,r11,r06
+q22  top1  partial FAIL where did Daniel say to go for Japanese food got r02,r16,r05
+q23  top3  partial FAIL the hiking trail Sofia mentioned with nice views got r08,r09,r19
+q24  top1  partial FAIL cheap old movies on Thursday                 got r14
+q25  top1  close   PASS street food on the weekend in San Jose       got r18,r10,r14
+q26  top3  partial FAIL good brunch spot                             got r03,r17,r13
+q27  top1  partial PASS a bakery that only opens on Sunday           got r06,r20,r05
+q28  top1  partial FAIL Mexican food, cash only                      got r10,r06,r18
+q29  top1  partial FAIL somewhere to get tea in Berkeley             got r13,r19
+q30  MISS  none    FAIL that Italian place in NYC                    got -
+q31  top1  partial PASS coffee near campus                           got r04,r03
+q32  top3  partial FAIL Maya's favorite bakery                       got r05,r01,r06
+q33  top1  partial FAIL Nina's restaurant pick                       got r07,r13,r02
+
+Retrieval IDs: top-1 23/29, top-3 27/29
+Full response (ID + outcome + conflict): 16/33; partial cases 2/6; wrong close 0/6
+Strict no-answer: false any 3/4, false close 0/4
+Search errors: 0/33

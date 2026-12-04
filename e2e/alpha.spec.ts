@@ -150,9 +150,115 @@ test("ignored-word searches ask for specifics; an unorganized note is found by i
     const card=page.locator(".record-card",{hasText:"A friend mentioned espresso"});
     await expect(card).toHaveCount(1);
     await expect(card.locator(".review-label")).toHaveText("Needs review");
-    await expect(card.locator(".match-label")).toHaveText("Keyword match");
+    await expect(card.locator(".match-label")).toHaveText("Close match");
     await expect(page.locator(".incomplete-notice")).toHaveCount(0);
   } finally {
     await request.delete(`/api/recommendations/${record.id}`);
   }
+});
+
+test("with AI connected, a new capture is read automatically; reopening it does not read it again",async({page})=>{
+  // The browser tests run without a model key, so the two AI answers are stubbed here.
+  let calls=0;
+  await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
+  await page.route("**/api/recommendations/*/process",async route=>{
+    calls++;
+    const id=route.request().url().split("/").at(-2)!;
+    const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+    await route.fulfill({json:{record:{...record,revision:record.revision+2,status:"ready",index_status:"ready",method:"ai",fields:{item:"Stubbed Noodle Bar",recommender:"Maya",location:"Palo Alto",category:null,reason:"Great noodles"}}}});
+  });
+  await page.goto("/");
+  await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await page.getByLabel("Original note",{exact:true}).fill("Maya: Try Stubbed Noodle Bar in Palo Alto. Great noodles.");
+  await page.getByRole("button",{name:"Save original",exact:true}).click();
+  await expect(page.getByText("Details extracted. Check them against the original.")).toBeVisible();
+  await expect(page.getByLabel("Place or recommendation")).toHaveValue("Stubbed Noodle Bar");
+  await expect(page.getByLabel("Recommended by",{exact:true})).toHaveValue("Maya");
+  expect(calls).toBe(1);
+  await page.getByRole("button",{name:"Done",exact:true}).click();
+  await page.getByRole("button",{name:/Stubbed Noodle Bar/}).first().click();
+  await expect(page.getByRole("button",{name:"Extract from original"})).toBeVisible();
+  expect(calls).toBe(1);
+  await page.getByRole("button",{name:"Delete recommendation"}).click();
+  await page.getByRole("button",{name:"Delete permanently"}).click();
+});
+
+for (const editing of ["none", "draft", "saved"] as const) {
+  test(`a late AI configuration reads a new capture without replacing ${editing} edits`,async({page})=>{
+    let releaseConfig!: () => void;
+    const configReady = new Promise<void>(resolve => { releaseConfig = resolve; });
+    let calls = 0;
+    await page.route("**/api/config",async route=>{
+      await configReady;
+      await route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}});
+    });
+    await page.route("**/api/recommendations/*/process",async route=>{
+      calls++;
+      const id=route.request().url().split("/").at(-2)!;
+      const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+      await route.fulfill({json:{record:{...record,status:"ready",method:"ai",fields:{...emptyFields(),item:"Late configuration café"}}}});
+    });
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await page.getByLabel("Original note",{exact:true}).fill("Maya: Try the late configuration café.");
+    await page.getByRole("button",{name:"Save original",exact:true}).click();
+    await expect(page.getByText("Original saved",{exact:true})).toBeVisible();
+    if (editing !== "none") await page.getByLabel("Place or recommendation").fill("My own details");
+    if (editing === "saved") {
+      await page.getByRole("button",{name:"Save details",exact:true}).click();
+      await expect(page.getByText("Saved. The original is unchanged.")).toBeVisible();
+    }
+    releaseConfig();
+    if (editing === "none") {
+      await expect(page.getByText("Details extracted. Check them against the original.")).toBeVisible();
+      await expect(page.getByLabel("Place or recommendation")).toHaveValue("Late configuration café");
+      expect(calls).toBe(1);
+    } else {
+      await expect(page.getByRole("button",{name:"Extract from original"})).toBeDisabled();
+      await expect(page.getByLabel("Place or recommendation")).toHaveValue("My own details");
+      expect(calls).toBe(0);
+    }
+    await page.getByRole("button",{name:"Done",exact:true}).click();
+    const savedCard = page.locator(".record-card",{hasText:"Maya: Try the late configuration café."});
+    await expect(savedCard).toHaveCount(1);
+    await savedCard.click();
+    expect(calls).toBe(editing === "none" ? 1 : 0);
+    await page.getByRole("button",{name:"Delete recommendation"}).click();
+    await page.getByRole("button",{name:"Delete permanently"}).click();
+  });
+}
+test("search feedback follows the response mode and clears after a hybrid search",async({page,request})=>{
+  const created=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"Leo: quiet coffee tables",fields:{...emptyFields(),item:"Quiet Cafe"}}});
+  const {record}=await created.json();
+  try {
+    await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:false,search_mode:"hybrid",storage:"sqlite"}}));
+    await page.route("**/api/search",route=>{
+      const query=route.request().postDataJSON().query;
+      const mode=query==="coffee"?"keyword":"hybrid";
+      const empty=query==="no nearby result";
+      return route.fulfill({json:{outcome:empty?"none":mode==="keyword"?"close":"partial",degraded:false,search_mode:mode,results:empty?[]:[{record,match:mode==="keyword"?"close":"partial",matched_terms:["coffee"],conflicts:mode==="keyword"?[]:["Not found in this saved source: calm"]}]}});
+    });
+    await page.goto("/");
+    await expect(page.locator(".search-explainer")).toContainText("Words and meaning");
+    await expect(page.locator("#search-data-notice")).toContainText("Voyage AI");
+    await expect(page.getByRole("textbox",{name:"Search recommendations"})).toHaveAttribute("aria-describedby","search-data-notice");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("coffee");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.locator(".search-explainer")).toContainText("Keyword search");
+    await expect(page.getByText("This search used keywords only.",{exact:true})).toBeVisible();
+    await expect(page.locator("#search-data-notice")).toContainText("text may already have been sent");
+    await expect(page.locator(".match-label")).toHaveText("Close match");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("calm coffee");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.locator(".search-explainer")).toContainText("Words and meaning");
+    await expect(page.getByText("This search used keywords only.",{exact:true})).toHaveCount(0);
+    await expect(page.locator(".match-label")).toHaveText("Partial match");
+    await expect(page.locator(".match-detail")).toContainText("calm");
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill("no nearby result");
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    await expect(page.getByText("Try a name, a location or a different description from the original note.",{exact:true})).toBeVisible();
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator("#search-data-notice")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  } finally { await request.delete(`/api/recommendations/${record.id}`); }
 });
