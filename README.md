@@ -94,6 +94,16 @@ The set has 40 synthetic sources: the 20 notes of the search set, 10 harder note
 - **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
 - **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
 
+With the labels corrected on 4 December 2026, one run per model on prompt 2 ([details and limits](evals/extraction/results/2026-12-04-dev.md)):
+
+| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|
+| `claude-opus-5-5` | 98.2% | 1.8% | 1.8 s | $0.37 |
+| `claude-sonnet-5-5` | 95.1% | 4.2% | 2.0 s | $0.18 |
+| `claude-haiku-5-5` | 98.2% | 7.8% (misses the target) | 1.5 s | $0.01 |
+
+Haiku fills in categories the source does not state, so the default stays `claude-opus-5-5`.
+
 Historical scores under the original category labels, measured on 22 November 2026, one run per model per prompt ([details and limits](evals/extraction/results/2026-11-22-dev.md)). Prompt 2 adds one sentence saying what a category is; nothing else changed.
 
 | Model | Prompt | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
