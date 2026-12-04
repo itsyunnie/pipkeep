@@ -61,7 +61,7 @@ The full-project Technical Specification is the long-term target. Deliberate Alp
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
 The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. Oversized images are resized or compressed only for the model request; the saved original stays unchanged. The three synthetic screenshot calls in PR #33 are an initial integration check; real screenshots and held-out evaluation remain separate tasks.
 
@@ -75,6 +75,8 @@ pnpm build
 pnpm eval:search
 ```
 
+`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the table from `supabase/migrations/` (paste the file into the project's SQL Editor and run it). It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
+
 Typecheck, unit coverage, browser tests and build also run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
 ## Search evaluation
@@ -83,10 +85,46 @@ Typecheck, unit coverage, browser tests and build also run in GitHub Actions on 
 
 The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full responses**. Of six mistaken-memory cases, two have the correct first result and warning. For four strict no-answer queries, search returns **3/4 false matches** (all partial; **0/4 false close matches**). These are remaining keyword limitations. Tests keep the dataset counts and measured rates from regressing. Semantic search (PIP-13) and the separate held-out evaluation remain later work; this development set is not the formal 60-source/60-query evaluation.
 
+## Extraction evaluation
+
+`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models. Completed runs save the structured responses, prompt, labels and scores in `.data/evals/` for rescoring; this folder stays local. Review any outputs before sharing them.
+
+The set has 40 synthetic sources: the 20 notes of the search set, 10 harder notes, and 10 mock chat screenshots (missing fields, a warning, hearsay, several places in one message, a group chat, no recommendation, an instruction hidden in the message, Chinese, screen clutter). Labels follow the source only. The two rates and their targets come from the Technical Specification:
+
+- **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
+- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
+
+With the labels corrected on 4 December 2026, one run per model on prompt 2 ([details and limits](evals/extraction/results/2026-12-04-dev.md)):
+
+| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|
+| `claude-opus-5-5` | 98.2% | 1.8% | 1.8 s | $0.37 |
+| `claude-sonnet-5-5` | 95.1% | 4.2% | 2.0 s | $0.18 |
+| `claude-haiku-5-5` | 98.2% | 7.8% (misses the target) | 1.5 s | $0.01 |
+
+Haiku fills in categories the source does not state, so the default stays `claude-opus-5-5`.
+
+Historical scores under the original category labels, measured on 22 November 2026, one run per model per prompt ([details and limits](evals/extraction/results/2026-11-22-dev.md)). Prompt 2 adds one sentence saying what a category is; nothing else changed.
+
+| Model | Prompt | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 1 | 97.3% | 2.4% | 2.3 s | $0.35 |
+| `claude-opus-5-5` | 2 | 100.0% | 0.6% | 2.1 s | $0.37 |
+| `claude-sonnet-5-5` | 1 | 94.6% | 6.8% | 1.9 s | $0.18 |
+| `claude-sonnet-5-5` | 2 | 96.6% | 3.0% | 1.9 s | $0.18 |
+| `claude-haiku-5-5` | 1 | 95.9% | 4.8% | 1.5 s | $0.01 |
+| `claude-haiku-5-5` | 2 | 99.3% | 1.7% | 1.4 s | $0.01 |
+
+The category labels were corrected on 4 December: explicit place types now count as required, and dishes, cuisines and guessed types are unsupported. The old runs kept score reports but not structured responses, so these numbers cannot be rescored and must not be used as current accuracy. A new model run is still needed.
+
+These are development-set numbers from synthetic sources, and the prompt was changed after looking at the same sources, so they are not the held-out acceptance result. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
+
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
+- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Not used by the app until sign-in lands; screenshots are not stored there yet.
+- `supabase/migrations/`: the Postgres table and its row-level security rules.
 - `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/extraction.ts`: optional Claude integration, isolated from manual operation.

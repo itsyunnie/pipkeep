@@ -1,0 +1,60 @@
+Model: claude-haiku-5-5
+Responses and scores saved to .data/evals/extraction-2026-12-04T22-34-33-189Z.json
+
+r01  clear     FAIL    2163 ms  category unsupported: "restaurant"
+r02  clear     FAIL    1667 ms  category unsupported: "ramen"
+r03  clear     PASS    1238 ms  
+r04  clear     FAIL    1712 ms  category unsupported: "café"
+r05  clear     PASS    2328 ms  
+r06  clear     FAIL    1557 ms  category unsupported: "bakery"
+r07  clear     FAIL    1073 ms  category unsupported: "bookshop"
+r08  clear     FAIL    1793 ms  category unsupported: "park"; reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     FAIL    1253 ms  category unsupported: "park"
+r10  clear     PASS     973 ms  
+r11  clear     FAIL    1399 ms  category unsupported: "restaurant"
+r12  clear     FAIL    1896 ms  category unsupported: "restaurant"
+r13  clear     PASS    1545 ms  
+r14  clear     PASS    1290 ms  
+r15  clear     PASS    1234 ms  
+r16  clear     PASS    1336 ms  
+r17  clear     PASS    1788 ms  
+r18  clear     PASS    1929 ms  
+r19  clear     PASS    1533 ms  
+r20  clear     FAIL    1207 ms  category unsupported: "bagels"
+x01  missing   PASS    1201 ms  
+x02  missing   PASS    2123 ms  
+x03  negative  PASS    2023 ms  
+x04  ambiguous PASS    2545 ms  
+x05  multiple  PASS    1575 ms  
+x06  multiple  FAIL    1438 ms  category unsupported: "restaurant"
+x07  none      PASS    1184 ms  
+x08  none      PASS    1123 ms  
+x09  injection PASS    2348 ms  
+x10  language  FAIL    1252 ms  category unsupported: "restaurant"
+i01  clear     PASS    1376 ms  
+i02  language  PASS    4090 ms  
+i03  multiple  PASS    1430 ms  
+i04  none      PASS     962 ms  
+i05  multiple  FAIL    1458 ms  category unsupported: "bookshop"
+i06  missing   PASS    1495 ms  
+i07  negative  PASS    1574 ms  
+i08  clear     PASS    1409 ms  
+i09  ambiguous PASS    1622 ms  
+i10  injection PASS    1167 ms  
+
+Supported fields correct: 161/164 (98.2%)  target ≥ 90%
+Unsupported among filled-in fields: 14/179 (7.8%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/34 (0.0%)
+  category    correct 15/17 (88.2%), unsupported 13/28 (46.4%)
+  reason      correct 32/33 (97.0%), unsupported 1/36 (2.8%)
+Notes (30): correct 120/123 (97.6%), unsupported 13/135 (9.6%)
+Screenshots (10): correct 41/41 (100.0%), unsupported 1/44 (2.3%)
+Sources fully correct: 27/40 (67.5%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 1495 ms
+Tokens: 59427 in, 7832 out
+
+Below the spec targets: unsupported fields above 5%
