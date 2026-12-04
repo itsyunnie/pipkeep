@@ -52,18 +52,18 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 |---|---|
 | Persistent note and screenshot capture; immutable source | Supabase Auth, user isolation/RLS and cloud Storage |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
-| Source-backed keyword close/partial/no-result search | Live model account, model comparison and extraction quality |
+| Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
 | Responsive desktop/mobile UI; keyboard dialogs | Public deployment and actual teammate PR review |
-| Optional real Claude adapter and SDK-mocked tests | Real model calls have **not** been performed |
+| Claude adapter and three synthetic screenshot calls reported in [PR #33](https://github.com/itsyunnie/pipkeep/pull/33) | Real-phone screenshots and held-out extraction evaluation |
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude because both of us already have Claude API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
-The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. A key/configuration alone does not establish quality: live integration and held-out evaluation remain separate tasks.
+The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. Oversized images are resized or compressed only for the model request; the saved original stays unchanged. The three synthetic screenshot calls in PR #33 are an initial integration check; real screenshots and held-out evaluation remain separate tasks.
 
 ## Checks
 
@@ -86,7 +86,8 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
-- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup.
+- `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
+- `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.

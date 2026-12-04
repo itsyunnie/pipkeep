@@ -56,19 +56,31 @@ We asked Codex to fix and verify the three PRs, merge passing changes, and sync 
 
 The combined changes passed typecheck, 105 unit tests, 8 browser scenarios and the production build. Unit coverage in `lib/` is 96.96% lines and 91.56% branches. On the 33-query development set, keyword search finds an acceptable record in the top three for 27/29 answerable queries, but only 16/33 full responses match all labels. Three of four strict no-answer queries still return partial matches. This gives us a clearer baseline for later retrieval work; it is not the held-out evaluation. No live model calls were made.
 
+## 21 November 2026 — records get an owner (Claude Code)
+
+Yuxuan asked Claude Code what could be done while the provider decision (issue #24) and the Supabase project were still pending. It picked the half of issue #26 that needs no account: every record now stores an owner, the store only reads and writes the current owner's rows, and every API route receives the owner from one place (`lib/auth.ts`). Sign-in (issue #25) will plug in there. Until then the owner is always the single local user, so the app behaves as before.
+
+Tests were written first and failed for the expected reason (both users saw both records). Two deliberate breakages of the owner filter were then tried, and the new tests caught both. A library saved before this change is upgraded once on first open; this was checked on a copy of a real local library with seven records and one screenshot. Result: typecheck, 115 unit tests, 9 browser scenarios and the production build pass.
+
+Not done here: there is still no sign-in and no 401 for signed-out requests, so this is not yet production authorization.
+
 ## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
 
 Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.
 
 SDK usage was checked against the installed package's types instead of memory. That caught one difference from the OpenAI version: when a reply does not fit the schema, this SDK raises its base error class, so that case is mapped to "unusable response" explicitly. Thinking cannot be switched off on `claude-opus-5-5`, so the spec's "reasoning: none" became low effort.
 
-The stored label for extracted records changed from `openai` to `ai`. Tests still mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build pass, but **no real model call has been made yet**.
+The stored label for extracted records changed from `openai` to `ai`. The automated provider tests mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build passed. PR #33 also records three real calls on synthetic screenshots, including English, Chinese and a mixed recommendation/warning source. Real-phone screenshots and held-out quality testing remain pending.
 
 ## 22 November 2026 — first real extraction, then automatic reading (Claude Code)
 
 With Yuxuan's key in `.env.local`, Claude Code made the project's first real model calls. Three generated chat screenshots (English, Chinese with small talk, one recommendation plus one warning) were read correctly in about three seconds each, and upload → extract → search worked through the running app. The same request cost about 1.2 cents on Opus 5.5, 0.6 on Sonnet 5.5 and 0.03 on Haiku 5.5. This is a smoke test on three clean images, not a measured accuracy; one screenshot got a different category on a second run.
 
 The walk-through also showed that extraction only ran when someone opened the record and pressed a button, which does not match the proposal's "without manual organizing". A capture is now read once, automatically, right after it is saved. The browser test for this stubs the two AI answers, because the test suite runs without a key; the real path was checked by hand with a typed note, which came back filled in without pressing anything.
+
+## 4 December 2026 — extraction review fixes (Codex)
+
+Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
 
 ## 4 December 2026 — delayed configuration (Codex)
 
