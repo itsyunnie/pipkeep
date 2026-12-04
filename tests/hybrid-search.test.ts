@@ -36,7 +36,7 @@ describe("searching a library by words and by meaning", () => {
     const lupo = save(pasta, "Jason: the fresh pasta at Trattoria Lupo in New York.");
     const found = await searchLibrary(store, "that Italian spot");
     expect(found.search_mode).toBe("hybrid");
-    expect(found.outcome).toBe("close");
+    expect(found.outcome).toBe("partial");
     expect(found.results.map(hit => hit.record.id)).toEqual([lupo.id]);
     expect(found.results[0].record.source.original_note).toContain("Trattoria Lupo");
   });
@@ -115,10 +115,10 @@ describe("combining the two rankings", () => {
   const near = SIMILARITY + 0.05, far = SIMILARITY - 0.05;
   const ids = (found: { results: { record: { id: string } }[] }) => found.results.map(hit => hit.record.id);
 
-  it("calls a similar record close when the query names nothing it lacks", () => {
+  it("retrieves a similar record but keeps unverified words in a partial warning", () => {
     const found = fuse(records, "hand pulled dinner spot", undefined, new Map([["noodles", near], ["pasta", far], ["cafe", 0.1]]));
     expect(ids(found)).toEqual(["noodles"]);
-    expect(found.results[0]).toMatchObject({ match: "close", conflicts: [] });
+    expect(found.results[0]).toMatchObject({ match: "partial", conflicts: ["Not found in this saved source: dinner, spot"] });
   });
 
   it("calls a similar record partial when the query names a place it is not in, and says so", () => {
@@ -126,6 +126,11 @@ describe("combining the two rankings", () => {
     expect(found.results[0].record.id).toBe("noodles");
     expect(found.results[0].match).toBe("partial");
     expect(found.results[0].conflicts[0]).toMatch(/new.*york/);
+  });
+
+  it("does not confirm a location absent from the whole library just because similarity is high", () => {
+    const found = fuse([records[0]], "noodles in Boston", undefined, new Map([["noodles", 0.99]]));
+    expect(found.results[0]).toMatchObject({ match: "partial", conflicts: ["Not found in this saved source: boston"] });
   });
 
   it("returns nothing when only the place matches and the subject is something else", () => {
@@ -140,14 +145,14 @@ describe("combining the two rankings", () => {
     expect(found.results[1].conflicts[0]).toContain("jason");
   });
 
-  it("lists a close match ahead of a record that only shares a stray word", () => {
+  it("keeps a strongly related record ahead of one that only shares a stray word", () => {
     const found = fuse(records, "quiet spot for fresh pasta", undefined, new Map([["pasta", near], ["cafe", 0.3], ["noodles", 0.2]]));
-    expect(found.results.map(hit => [hit.record.id, hit.match])).toEqual([["pasta", "close"], ["cafe", "partial"]]);
+    expect(found.results.map(hit => [hit.record.id, hit.match])).toEqual([["pasta", "partial"], ["cafe", "partial"]]);
   });
 
-  it("does not treat one word of a longer place name as naming that place", () => {
+  it("keeps a matching record but warns about unverified extra words", () => {
     const found = fuse(records, "pasta in the new place uptown", undefined, new Map([["pasta", near]]));
-    expect(found.results[0]).toMatchObject({ match: "close", conflicts: [] });
+    expect(found.results[0]).toMatchObject({ match: "partial", conflicts: ["Not found in this saved source: uptown"] });
   });
 
   it("puts a record both rankings agree on ahead of one that only one of them likes", () => {

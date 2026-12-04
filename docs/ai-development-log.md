@@ -139,3 +139,13 @@ A browser regression showed that a new capture was not read if the AI configurat
 ## 4 December 2026 — extraction label review (Codex)
 
 The category labels did not match the revised prompt: every category was optional, and some accepted a dish, cuisine or guessed place type. Codex corrected the labels and added checks for omitted explicit categories and inferred types. Completed evaluation runs now keep structured responses, the prompt and labels locally for rescoring. The November results remain marked as historical; no new model calls were made for this review.
+
+## 4 December: search review fixes
+
+Codex reviewed the database and semantic-search PRs. Replaying the saved scores showed that similarity removed the warning for unsupported opening hours and campus proximity. We kept the fusion order and made unverified words partial, and corrected the UI to show the mode used for each search. The offline replay is recorded in `evals/search/results/2026-12-04-*-conservative.txt`; it uses the existing scores, not new API calls. Retrieval counts stayed the same, while full-response scores fell because true paraphrases also remain partial.
+
+Checks: typecheck, 168 unit tests, 10 browser tests and production build passed. The 30 real-Supabase tests were skipped because this review had no project credentials.
+
+## 4 December: search data notice
+
+Codex added a short notice beside search explaining that Voyage receives searchable notes, saved details and queries when search by meaning is enabled. It remains visible after keyword fallback, since text may already have been sent. The notice is connected to the input for screen readers. Typecheck and the existing response-mode browser scenario passed, including the notice at 390px without horizontal overflow. No model calls or ranking changes were made.

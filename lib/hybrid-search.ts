@@ -13,7 +13,8 @@ export const SIMILARITY = 0.57;
 const HINTS = ["recommender", "location", "category"] as const;
 
 // Combines keyword ranking with similarity by meaning. `similarities` holds one cosine score per record that has a vector.
-//   close:   every word of the query is in the record, or the record is similar and lacks nothing the query names.
+//   close:   every searchable word of the query is in the record.
+//   Similarity helps retrieve and rank records; it does not verify an unstated detail.
 //   partial: the record shares a word about the subject, is similar but lacks something the query names, or comes from the person the query names.
 //   A record that shares only the place, or nothing at all, is left out, so a search for something never saved returns nothing.
 export function fuse(records: Recommendation[], query: string, category: string | undefined, similarities: Map<string, number>): SearchResponse {
@@ -40,14 +41,16 @@ export function fuse(records: Recommendation[], query: string, category: string 
     const fromPerson = record.status === "ready" && terms.some(term => hasTerm(record.fields.recommender || "", term));
     // Sharing only the place says nothing about what the person is looking for.
     const aboutSubject = subject.length ? matched_terms.some(term => !place.has(term)) : matched_terms.length > 0;
-    const close = !missing.length || (similar && !missing.some(term => named.has(term)));
+    const close = !missing.length;
+    // Keep the retrieval priority without treating similarity as evidence for missing words.
+    const priority = close || (similar && !missing.some(term => named.has(term)));
     if (!close && !similar && !fromPerson && !aboutSubject) return [];
     const hit: SearchHit = { record, match: close ? "close" : "partial", matched_terms, conflicts: close ? [] : [`Not found in this saved source: ${missing.join(", ")}`] };
     // The person who recommended something is what people remember best, so a named recommender counts as a ranking of its own.
     const score = (words ? position(words.rank) : 0) + (meaning ? position(meaning.rank) : 0) + (fromPerson ? position(0) : 0);
-    return [{ hit, score, similarity: meaning?.score ?? 0 }];
-    // Close matches come first; within each group the fused rank decides, then the similarity.
-  }).sort((a, b) => Number(b.hit.match === "close") - Number(a.hit.match === "close") || b.score - a.score || b.similarity - a.similarity || b.hit.record.created_at.localeCompare(a.hit.record.created_at) || a.hit.record.id.localeCompare(b.hit.record.id));
+    return [{ hit, score, similarity: meaning?.score ?? 0, priority }];
+    // Fully matching or strongly related records come first, then fused rank and similarity.
+  }).sort((a, b) => Number(b.priority) - Number(a.priority) || b.score - a.score || b.similarity - a.similarity || b.hit.record.created_at.localeCompare(a.hit.record.created_at) || a.hit.record.id.localeCompare(b.hit.record.id));
   const results = ranked.slice(0, 20).map(r => r.hit);
   return { outcome: results.length ? results[0].match : keyword.degraded ? "unavailable" : "none", results, degraded: keyword.degraded, search_mode: "hybrid" };
 }

@@ -78,20 +78,25 @@ describe("hybrid search on measured similarities", () => {
   const hybrid = savedSearch(similarities as SavedSimilarities);
   const batch = (queries: unknown) => evaluate({ ...devSet, queries }, hybrid);
 
+  it.each(["q27", "q31"])("keeps the unsupported detail in %s partial with measured similarities", id => {
+    const result = evaluate({ ...devSet, queries: [query(id)] }, hybrid);
+    expect(result).toMatchObject({ quality: 1, wrongClose: 0 });
+  });
+
   it("has a saved score for every query and record", () => {
     for (const q of [...devSet.queries, ...secondBatch.queries, ...thirdBatch.queries]) expect(Object.keys(similarities.scores[q.query as keyof typeof similarities.scores] ?? {}).sort()).toEqual(devSet.records.map(r => r.id));
   });
 
-  it("does not regress on the 33 queries the rule was designed on", () => {
-    expect(evaluate(devSet, hybrid)).toMatchObject({ top1: 29, top3: 29, quality: 29, partialQuality: 3, falseAny: 0, falseClose: 0, wrongClose: 2, errors: 0 });
+  it("replays conservative labels on the first 33 development queries", () => {
+    expect(evaluate(devSet, hybrid)).toMatchObject({ top1: 29, top3: 29, quality: 22, partialQuality: 5, falseAny: 0, falseClose: 0, wrongClose: 0, errors: 0 });
   });
 
-  it("does not regress on the second batch, which the rule was revised on", () => {
-    expect(batch(secondBatch.queries)).toMatchObject({ answerable: 19, top1: 19, top3: 19, quality: 22, falseAny: 0, wrongClose: 0, errors: 0 });
+  it("replays conservative labels on the second development batch", () => {
+    expect(batch(secondBatch.queries)).toMatchObject({ answerable: 19, top1: 19, top3: 19, quality: 13, falseAny: 0, wrongClose: 0, errors: 0 });
   });
 
-  it("does not regress on the third batch, which was run once after the rule was fixed", () => {
-    expect(batch(thirdBatch.queries)).toMatchObject({ answerable: 16, top1: 15, top3: 15, quality: 17, falseAny: 1, wrongClose: 0, errors: 0 });
+  it("replays conservative labels on the third development batch", () => {
+    expect(batch(thirdBatch.queries)).toMatchObject({ answerable: 16, top1: 15, top3: 15, quality: 13, falseAny: 1, wrongClose: 0, errors: 0 });
   });
 
   it("beats keyword search on every batch", () => {
