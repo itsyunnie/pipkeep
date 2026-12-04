@@ -4,11 +4,11 @@ A local CS146S Alpha for keeping friends' restaurant/place recommendations with 
 
 ## First-time setup on your computer
 
-Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download). The tested version is **Node 24.22.1**, recorded in `.nvmrc`; the minimum is 22.13.0. Use **pnpm 11.25.0**, pinned in `package.json`, to reproduce the lockfile. If you use nvm, run `nvm install` and `nvm use` inside the cloned folder.
+Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download). Use **Node 24.x**; the tested version is **24.22.1**, recorded in `.nvmrc`. Use **pnpm 11.25.0**, pinned in `package.json`, to reproduce the lockfile. If you use nvm, run `nvm install` and `nvm use` inside the cloned folder.
 
 The repository's `pnpm-workspace.yaml` permits the locked esbuild dependency's installation script, which the test/build toolchain needs. You should not need to approve all dependency scripts manually.
 
-Accept the GitHub collaborator invitation and sign in with your own GitHub account before cloning this private repository. Use these commands in a macOS/Linux terminal or Windows PowerShell with Git and Node on PATH; Windows execution has not yet been independently verified:
+The repository is public, so you can clone it without a collaborator invitation. Collaborators still use their own GitHub accounts to push branches and review PRs. Use these commands in a macOS/Linux terminal or Windows PowerShell with Git and Node on PATH; Windows execution has not yet been independently verified:
 
 ```sh
 npm install --global pnpm@11.25.0
@@ -58,6 +58,8 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 | Claude adapter and three synthetic screenshot calls reported in [PR #33](https://github.com/itsyunnie/pipkeep/pull/33) | Real-phone screenshots and held-out extraction evaluation |
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
+
+The [deployment checklist](docs/deployment.md) covers Vercel setup and the remaining cloud checks before publishing the Final app.
 
 ## Optional model connection
 
