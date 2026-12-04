@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import type { Store } from "../lib/store";
 import { emptyFields, type Fields } from "../lib/types";
+import { EMBEDDING_DIMENSIONS } from "../lib/embeddings";
 
 // What every store has to do, whichever database is behind it.
 // Each test starts with two empty libraries that belong to two different owners.
@@ -10,6 +11,8 @@ export type Libraries = { ana: Store; ben: Store; close: () => void | Promise<vo
 const fields: Fields = { item: "Juniper Noodles", recommender: "Maya", location: "Palo Alto", category: "Restaurant", reason: "Hand-pulled noodles" };
 const note = "Maya: Try Juniper Noodles in Palo Alto for hand-pulled noodles.";
 const capture = () => ({ capture_id: randomUUID(), note });
+// A vector that points along one axis, so two different axes have nothing in common.
+const axis = (n: number) => { const vector = new Float32Array(EMBEDDING_DIMENSIONS); vector[n] = 1; return vector; };
 // A store may answer at once (SQLite) or with a promise (Postgres); this reads a failure from either.
 const failure = (action: () => unknown) => expect((async () => action())()).rejects;
 
@@ -166,6 +169,43 @@ export function storeContract(name: string, open: () => Libraries | Promise<Libr
       const next = await ana.beginProcess(r.id, p.record.revision);
       expect(next.token).not.toBe(p.token);
       await failure(() => ana.finishProcess(r.id, p.record.revision, p.token, [])).toThrow();
+    });
+
+    it("keeps one vector per record and replaces it when the record's text changes", async () => {
+      const r = await ana.create(capture());
+      expect(await ana.vectorHashes()).toEqual(new Map());
+      await ana.saveVectors([{ id: r.id, hash: "first", vector: axis(0) }]);
+      expect(await ana.vectorHashes()).toEqual(new Map([[r.id, "first"]]));
+      await ana.saveVectors([{ id: r.id, hash: "second", vector: axis(1) }]);
+      expect(await ana.vectorHashes()).toEqual(new Map([[r.id, "second"]]));
+      expect((await ana.similarities(axis(1))).get(r.id)).toBeCloseTo(1);
+    });
+
+    it("says how close each record is to a query vector", async () => {
+      const near = await ana.create(capture()), far = await ana.create(capture()), bare = await ana.create(capture());
+      await ana.saveVectors([{ id: near.id, hash: "n", vector: axis(0) }, { id: far.id, hash: "f", vector: axis(1) }]);
+      const found = await ana.similarities(axis(0));
+      expect(found.get(near.id)).toBeCloseTo(1);
+      expect(found.get(far.id)).toBeCloseTo(0);
+      expect(found.has(bare.id)).toBe(false);
+    });
+
+    it("forgets a record's vector when the record is deleted", async () => {
+      const r = await ana.create(capture());
+      await ana.saveVectors([{ id: r.id, hash: "h", vector: axis(0) }]);
+      await ana.delete(r.id);
+      expect(await ana.vectorHashes()).toEqual(new Map());
+      expect(await ana.similarities(axis(0))).toEqual(new Map());
+    });
+
+    it("keeps each owner's vectors apart and ignores a vector for a record that is not theirs", async () => {
+      const r = await ana.create(capture());
+      await ana.saveVectors([{ id: r.id, hash: "mine", vector: axis(0) }]);
+      await ben.saveVectors([{ id: r.id, hash: "taken over", vector: axis(1) }, { id: randomUUID(), hash: "no such record", vector: axis(1) }]);
+      expect(await ben.vectorHashes()).toEqual(new Map());
+      expect(await ben.similarities(axis(0))).toEqual(new Map());
+      expect(await ana.vectorHashes()).toEqual(new Map([[r.id, "mine"]]));
+      expect((await ana.similarities(axis(0))).get(r.id)).toBeCloseTo(1);
     });
 
     it("lists only the owner's own records", async () => {

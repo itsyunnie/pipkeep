@@ -1,4 +1,5 @@
 :root { --paper:#f7f7fb; --white:#fff; --ink:#282335; --muted:#736e80; --plum:#56458c; --plum-dark:#44356f; --lavender:#ede8f6; --leaf:#e6edce; --line:#e5e2eb; --danger:#a43d4f; --success:#416148; --radius:16px; }
+.search-data-notice { margin:10px 2px 0; color:var(--muted); font-size:12px; line-height:1.5; }
 * { box-sizing:border-box; }
 html { scroll-behavior:smooth; }
 body { margin:0; background:var(--paper); color:var(--ink); font-family:"Avenir Next",Avenir,"Trebuchet MS",Arial,sans-serif; font-size:15px; line-height:1.5; -webkit-font-smoothing:antialiased; }

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { AppError } from "./validation";
 import type { Candidate, Fields, Recommendation } from "./types";
-import { LEASE_MS, confirmedFields, prepareCapture, settle, type CaptureInput, type Store } from "./store";
+import { LEASE_MS, confirmedFields, prepareCapture, settle, type CaptureInput, type Store, type VectorInput } from "./store";
 
 // One row of public.recommendations (see supabase/migrations).
 type Row = {
@@ -17,6 +17,7 @@ type Change = Partial<Omit<Row, "id" | "owner_id" | "capture_id" | "revision" | 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PAGE = 1000;
 const DUPLICATE = "23505";
+const MISSING_RECORD = "23503";
 const notFound = () => new AppError("NOT_FOUND", "This recommendation could not be found.", 404);
 const stale = () => new AppError("STALE_REVISION", "This recommendation changed. Reopen it and try again.", 409, true);
 const unavailable = () => new AppError("STORAGE_UNAVAILABLE", "Your library could not be reached. Please try again.", 503, true);
@@ -140,5 +141,37 @@ export class SupabaseStore implements Store {
     const row = await this.row(id);
     if (!row || row.revision !== revision || row.lease_token !== token) return;
     await this.swap(id, revision, { status: "failed", error: message, lease_token: null, lease_expires_at: null });
+  }
+
+  private vectorsTable() { return this.client.from("recommendation_embeddings"); }
+
+  async vectorHashes(): Promise<Map<string, string>> {
+    const hashes = new Map<string, string>();
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await this.vectorsTable().select("recommendation_id, content_hash").eq("owner_id", this.owner).order("recommendation_id").range(from, from + PAGE - 1);
+      if (error) throw unavailable();
+      for (const row of data) hashes.set(row.recommendation_id, row.content_hash);
+      if (data.length < PAGE) return hashes;
+    }
+  }
+
+  async saveVectors(items: VectorInput[]): Promise<void> {
+    const ids = items.map(item => item.id).filter(id => UUID.test(id));
+    if (!ids.length) return;
+    // Only this owner's existing records get a vector; anything else is left out.
+    const existing = await this.mine().select("id").eq("owner_id", this.owner).in("id", ids);
+    if (existing.error) throw unavailable();
+    const mine = new Set(existing.data.map(row => row.id as string));
+    const rows = items.filter(item => mine.has(item.id)).map(item => ({ recommendation_id: item.id, owner_id: this.owner, content_hash: item.hash, embedding: Array.from(item.vector), updated_at: new Date().toISOString() }));
+    if (!rows.length) return;
+    const { error } = await this.vectorsTable().upsert(rows, { onConflict: "recommendation_id" });
+    // A record deleted in the meantime no longer needs its vector.
+    if (error && error.code !== MISSING_RECORD) throw unavailable();
+  }
+
+  async similarities(query: Float32Array): Promise<Map<string, number>> {
+    const { data, error } = await this.client.rpc("recommendation_similarities", { query: JSON.stringify(Array.from(query)) });
+    if (error) throw unavailable();
+    return new Map((data as { recommendation_id: string; similarity: number }[]).map(row => [row.recommendation_id, row.similarity]));
   }
 }
