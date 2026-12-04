@@ -69,3 +69,7 @@ The stored label for extracted records changed from `openai` to `ai`. Tests stil
 With Yuxuan's key in `.env.local`, Claude Code made the project's first real model calls. Three generated chat screenshots (English, Chinese with small talk, one recommendation plus one warning) were read correctly in about three seconds each, and upload → extract → search worked through the running app. The same request cost about 1.2 cents on Opus 5.5, 0.6 on Sonnet 5.5 and 0.03 on Haiku 5.5. This is a smoke test on three clean images, not a measured accuracy; one screenshot got a different category on a second run.
 
 The walk-through also showed that extraction only ran when someone opened the record and pressed a button, which does not match the proposal's "without manual organizing". A capture is now read once, automatically, right after it is saved. The browser test for this stubs the two AI answers, because the test suite runs without a key; the real path was checked by hand with a typed note, which came back filled in without pressing anything.
+
+## 4 December 2026 — delayed configuration (Codex)
+
+A browser regression showed that a new capture was not read if the AI configuration arrived after its dialog opened. The dialog now waits for configuration and skips automatic extraction once the user starts editing. Loading the configuration separately also keeps an older library response from hiding a newly saved capture. Browser checks cover delayed configuration, unsaved and saved manual details, and reopening without another extraction.

@@ -183,3 +183,48 @@ test("with AI connected, a new capture is read automatically; reopening it does 
   await page.getByRole("button",{name:"Delete permanently"}).click();
 });
 
+for (const editing of ["none", "draft", "saved"] as const) {
+  test(`a late AI configuration reads a new capture without replacing ${editing} edits`,async({page})=>{
+    let releaseConfig!: () => void;
+    const configReady = new Promise<void>(resolve => { releaseConfig = resolve; });
+    let calls = 0;
+    await page.route("**/api/config",async route=>{
+      await configReady;
+      await route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}});
+    });
+    await page.route("**/api/recommendations/*/process",async route=>{
+      calls++;
+      const id=route.request().url().split("/").at(-2)!;
+      const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+      await route.fulfill({json:{record:{...record,status:"ready",method:"ai",fields:{...emptyFields(),item:"Late configuration café"}}}});
+    });
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await page.getByLabel("Original note",{exact:true}).fill("Maya: Try the late configuration café.");
+    await page.getByRole("button",{name:"Save original",exact:true}).click();
+    await expect(page.getByText("Original saved",{exact:true})).toBeVisible();
+    if (editing !== "none") await page.getByLabel("Place or recommendation").fill("My own details");
+    if (editing === "saved") {
+      await page.getByRole("button",{name:"Save details",exact:true}).click();
+      await expect(page.getByText("Saved. The original is unchanged.")).toBeVisible();
+    }
+    releaseConfig();
+    if (editing === "none") {
+      await expect(page.getByText("Details extracted. Check them against the original.")).toBeVisible();
+      await expect(page.getByLabel("Place or recommendation")).toHaveValue("Late configuration café");
+      expect(calls).toBe(1);
+    } else {
+      await expect(page.getByRole("button",{name:"Extract from original"})).toBeDisabled();
+      await expect(page.getByLabel("Place or recommendation")).toHaveValue("My own details");
+      expect(calls).toBe(0);
+    }
+    await page.getByRole("button",{name:"Done",exact:true}).click();
+    const savedCard = page.locator(".record-card",{hasText:"Maya: Try the late configuration café."});
+    await expect(savedCard).toHaveCount(1);
+    await savedCard.click();
+    expect(calls).toBe(editing === "none" ? 1 : 0);
+    await page.getByRole("button",{name:"Delete recommendation"}).click();
+    await page.getByRole("button",{name:"Delete permanently"}).click();
+  });
+}
+

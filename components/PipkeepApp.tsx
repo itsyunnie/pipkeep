@@ -36,8 +36,10 @@ export function PipkeepApp() {
   async function load() {
     setLoading(true); setError("");
     try {
-      const [records, settings] = await Promise.all([api<{ items: Recommendation[] }>("/api/recommendations"), api<AppConfig>("/api/config")]);
-      setItems(records.items); setConfig(settings);
+      await Promise.all([
+        api<{ items: Recommendation[] }>("/api/recommendations").then(records => setItems(records.items)),
+        api<AppConfig>("/api/config").then(setConfig),
+      ]);
     } catch (error) { setError(errorMessage(error)); }
     finally { setLoading(false); }
   }
