@@ -101,6 +101,8 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 
 Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) (viewable by link); open tasks also have a GitHub issue with the same PIP number. We use branches and pull requests for changes. Yiyun owns UX and core application development; Yuxuan owns search, extraction, QA and evaluation; cloud integration and final delivery are shared. The [Alpha report](https://docs.google.com/document/d/1DBdNObAFeAcomh9vI1TVEsRs6xfwpIG2dFaJMwo3PuQ/edit) includes the demo screenshots and backlog snapshot.
 
+Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; hosted checks, held-out results and participant observations still need to be collected.
+
 ## API notes
 
 Contracts are in `docs/superpowers/specs/2026-11-02-alpha-design.md` and `lib/types.ts`. An original is returned as a retained note or `/api/recommendations/{id}/source`; private filesystem paths are not exposed. Each edit requires the returned revision. Image bytes must pass a full decoder before persistence. Keys and raw provider exceptions never appear in client responses.
