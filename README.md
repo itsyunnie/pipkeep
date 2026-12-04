@@ -52,18 +52,18 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 |---|---|
 | Persistent note and screenshot capture; immutable source | Supabase Auth, user isolation/RLS and cloud Storage |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
-| Source-backed keyword close/partial/no-result search | Live model account, model comparison and extraction quality |
+| Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
 | Responsive desktop/mobile UI; keyboard dialogs | Public deployment and actual teammate PR review |
-| Optional real OpenAI adapter and SDK-mocked tests | Real OpenAI calls have **not** been performed |
+| Claude adapter and three synthetic screenshot calls reported in [PR #33](https://github.com/itsyunnie/pipkeep/pull/33) | Real-phone screenshots and held-out extraction evaluation |
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `OPENAI_API_KEY` without posting it to chat or committing it, then restart. `OPENAI_MODEL` defaults to the specification's `gpt-5.4-mini-2026-03-17`. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
-The optional adapter uses actual Responses structured outputs, nullable fields, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. A key/configuration alone does not establish quality: live integration and held-out evaluation remain separate tasks.
+The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. Oversized images are resized or compressed only for the model request; the saved original stays unchanged. The three synthetic screenshot calls in PR #33 are an initial integration check; real screenshots and held-out evaluation remain separate tasks.
 
 ## Checks
 
@@ -89,7 +89,7 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
 - `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
-- `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
+- `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
 - `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.
 - `docs/evidence/`: screenshots from the running app (all example recommendations are synthetic). Regenerate with `node scripts/evidence-screenshots.mjs` while `pnpm dev` is running.
@@ -103,4 +103,4 @@ Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0b
 
 Contracts are in `docs/superpowers/specs/2026-11-02-alpha-design.md` and `lib/types.ts`. An original is returned as a retained note or `/api/recommendations/{id}/source`; private filesystem paths are not exposed. Each edit requires the returned revision. Image bytes must pass a full decoder before persistence. Keys and raw provider exceptions never appear in client responses.
 
-Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [specified model](https://developers.openai.com/api/docs/models/gpt-5.4-mini). These references do not represent live account validation.
+Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). These references do not represent live account validation.
