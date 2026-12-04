@@ -57,3 +57,13 @@ svg { flex-shrink:0; }
 .match-partial { color:#7b5e2e; }
 .source-assurance,.saved-state { color:#5d7348; }
 input::placeholder,textarea::placeholder { color:#7e7489; }
+
+/* Sign-in uses the same paper and plum palette as the library. */
+.auth-shell { min-height:100dvh; display:grid; place-items:center; padding:32px 20px; }
+.auth-card { width:100%; max-width:440px; padding:36px; background:white; border:1px solid var(--line,#e2deea); border-radius:20px; }
+.auth-brand { margin:0 0 32px; font-size:30px; }.auth-brand>svg { width:32px; height:36px; }
+.auth-card h1 { font-size:28px; line-height:1.25; letter-spacing:-.6px; }.auth-intro { margin:14px 0 24px; color:var(--muted); font-size:14px; line-height:1.7; }
+.auth-card .field input { font-size:16px; min-height:46px; }.auth-card .field label { font-size:14px; }.auth-submit { width:100%; margin-top:24px; }
+.auth-switch { margin-top:24px; font-size:13px; color:var(--muted); }.auth-switch .text-link { min-height:44px; padding:4px; font-size:13px; }.auth-card .success-message { line-height:1.6; }
+.signout { position:relative; }.signout .text-link { min-height:32px; }.signout [role=alert] { position:absolute; right:0; top:36px; width:240px; background:white; color:var(--danger); padding:12px; border:1px solid #eed0d5; border-radius:8px; z-index:3; font-size:12px; }
+@media(max-width:650px) { .auth-card { padding:28px 22px; }.auth-card h1 { font-size:26px; }.signout .text-link { min-height:44px; } }

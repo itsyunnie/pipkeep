@@ -16,9 +16,11 @@
     "test:supabase": "node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/supabase-store.test.ts",
     "test:e2e": "playwright test",
     "seed": "node --import tsx scripts/seed.ts",
-    "eval:search": "node --import tsx evals/search/run.ts"
+    "eval:search": "node --import tsx evals/search/run.ts",
+    "test:e2e:auth": "playwright test --config playwright.auth.config.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^0.468.0",
     "next": "^16.4.6",

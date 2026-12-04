@@ -73,3 +73,12 @@ Postgres over Supabase's API has no multi-step transactions, so every write name
 The migration was tried on a throwaway local Postgres (PGlite, with stand-ins for Supabase's users and roles) before it touched the real project, then run in the project's SQL Editor by Claude Code at Yuxuan's request. `pnpm test:supabase` creates two throwaway users, runs the 21 shared tests as those users, and asks the database directly as the other user and as a signed-out visitor: 27 tests pass on the real project, and the users are deleted afterwards. The first real run failed two checks because Claude Code's own test left one user a row of their own; the test was fixed, not the store. Two deliberate breakages (ignoring the revision, listing oldest first) were each caught.
 
 Not done or not covered: GitHub Actions has no keys, so these tests run only on a machine that has them; they run against the team's only project; a library of more than 1,000 records is read in pages but that path is untested; the extraction lease still uses the app server's clock.
+
+
+## 4 December 2026 — email/password sign-in (Codex)
+
+Yiyun asked Codex to finish the work that could be done before deployment and send the login/storage changes to Yuxuan for review. Sign-up, sign-in and sign-out now use Supabase Auth with HttpOnly cookies. The server verifies the user before each library API request and creates a Postgres client carrying that user's session. Local SQLite mode stays available; Vercel refuses local mode and missing cloud configuration.
+
+The first browser run found that Next's proxy uses an internal request URL. The origin check rejected valid form submissions until it used the original Host header. Later failures were test assumptions about quoted note text and a PKCE cookie; those assertions were corrected.
+
+Typecheck, 133 unit tests, 9 existing local browser scenarios, 4 new auth browser scenarios and the production build pass. The new browser tests use the real Supabase SDK against a loopback HTTP fixture: they cover desktop/390px login, logout, confirmation, token refresh, forged-cookie rejection and two-user API access. They are not live Supabase or RLS results. The 25 hosted-store tests remain skipped without project credentials; unit line coverage is 83.94% and excludes the browser tests. No hosted configuration or database migration was changed.
