@@ -76,3 +76,13 @@ The stored label for extracted records changed from `openai` to `ai`. The automa
 ## 4 December 2026 — extraction review fixes (Codex)
 
 Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
+
+## 4 December 2026 — deployment preparation (Codex)
+
+Yiyun asked us to continue Vercel setup while waiting for the Supabase invitation. Codex pinned the Node engine to 24.x, corrected the public-repository setup text and added a deployment checklist. The open-ended engine range could otherwise select a newer Node major on Vercel. Cloud PR integration, teammate review and hosted checks are still pending.
+
+Frozen installation, typecheck and the production build passed with Node 24.22.1 and pnpm 11.25.0; the lockfile is unchanged. The initial offline install could not find a cached package, so the normal frozen install was used. This change does not deploy the app or verify the shared Supabase project.
+
+## 4 December 2026: Final demo preparation
+
+Yiyun asked Codex to finish the available Final preparation and list the work that still needs either teammate. Codex checked the latest course instructions, current PRs and evaluation artifacts, then prepared a seven-minute demo runbook, a five-user study protocol and blank acceptance recording sheets. The protocols keep development results separate from held-out results and include full-value review of extracted reasons. No participant sessions, hosted checks or new model calls were performed for these materials.

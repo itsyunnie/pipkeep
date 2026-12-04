@@ -1,0 +1,2 @@
+run_id,model,code_commit,prompt_sha256,dataset_sha256,split,source_id,candidate_id,field,reference_non_null,expected_value_or_source_evidence,model_value,reference_field_correct,output_field_populated,output_field_fully_supported,unsupported_detail,reviewer,second_reviewer,adjudication,notes
+,,,,,,,,,,,,,,,,,,,

@@ -4,11 +4,11 @@ A local CS146S Alpha for keeping friends' restaurant/place recommendations with 
 
 ## First-time setup on your computer
 
-Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download). The tested version is **Node 24.22.1**, recorded in `.nvmrc`; the minimum is 22.13.0. Use **pnpm 11.25.0**, pinned in `package.json`, to reproduce the lockfile. If you use nvm, run `nvm install` and `nvm use` inside the cloned folder.
+Install [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org/en/download). Use **Node 24.x**; the tested version is **24.22.1**, recorded in `.nvmrc`. Use **pnpm 11.25.0**, pinned in `package.json`, to reproduce the lockfile. If you use nvm, run `nvm install` and `nvm use` inside the cloned folder.
 
 The repository's `pnpm-workspace.yaml` permits the locked esbuild dependency's installation script, which the test/build toolchain needs. You should not need to approve all dependency scripts manually.
 
-Accept the GitHub collaborator invitation and sign in with your own GitHub account before cloning this private repository. Use these commands in a macOS/Linux terminal or Windows PowerShell with Git and Node on PATH; Windows execution has not yet been independently verified:
+The repository is public, so you can clone it without a collaborator invitation. Collaborators still use their own GitHub accounts to push branches and review PRs. Use these commands in a macOS/Linux terminal or Windows PowerShell with Git and Node on PATH; Windows execution has not yet been independently verified:
 
 ```sh
 npm install --global pnpm@11.25.0
@@ -59,6 +59,8 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
 
+The [deployment checklist](docs/deployment.md) covers Vercel setup and the remaining cloud checks before publishing the Final app.
+
 ## Optional model connection
 
 Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
@@ -98,6 +100,8 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 ## Process
 
 Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) (viewable by link); open tasks also have a GitHub issue with the same PIP number. We use branches and pull requests for changes. Yiyun owns UX and core application development; Yuxuan owns search, extraction, QA and evaluation; cloud integration and final delivery are shared. The [Alpha report](https://docs.google.com/document/d/1DBdNObAFeAcomh9vI1TVEsRs6xfwpIG2dFaJMwo3PuQ/edit) includes the demo screenshots and backlog snapshot.
+
+Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; hosted checks, held-out results and participant observations still need to be collected.
 
 ## API notes
 
