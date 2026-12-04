@@ -28,6 +28,7 @@ export function PipkeepApp() {
   const [version, setVersion] = useState(0);
   const [captureOpen, setCaptureOpen] = useState(false);
   const [selected, setSelected] = useState<Recommendation | null>(null);
+  const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
   const needsSearchTerms = !!activeQuery && queryTerms(activeQuery).length === 0;
@@ -35,8 +36,10 @@ export function PipkeepApp() {
   async function load() {
     setLoading(true); setError("");
     try {
-      const [records, settings] = await Promise.all([api<{ items: Recommendation[] }>("/api/recommendations"), api<AppConfig>("/api/config")]);
-      setItems(records.items); setConfig(settings);
+      await Promise.all([
+        api<{ items: Recommendation[] }>("/api/recommendations").then(records => setItems(records.items)),
+        api<AppConfig>("/api/config").then(setConfig),
+      ]);
     } catch (error) { setError(errorMessage(error)); }
     finally { setLoading(false); }
   }
@@ -97,7 +100,7 @@ export function PipkeepApp() {
       </main>
     </div>
     {notice && <div className="toast" role="status"><Check size={17} />{notice}<button type="button" className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice("")}><X size={15} /></button></div>}
-    {captureOpen && <CaptureDialog onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setNotice("Original saved. Add the details you want to remember."); }} />}
-    {selected && <RecordDialog key={selected.id} initial={selected} config={config} onClose={() => setSelected(null)} onChange={upsert} onDelete={id => { setItems(current => current.filter(item => item.id !== id)); setSelected(null); setVersion(value => value + 1); setNotice("Recommendation and original deleted."); }} />}
+    {captureOpen && <CaptureDialog onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setJustSavedId(record.id); setNotice(config?.ai_enabled ? "Original saved. Reading the details for you…" : "Original saved. Add the details you want to remember."); }} />}
+    {selected && <RecordDialog key={selected.id} initial={selected} config={config} readOnOpen={selected.id === justSavedId} onClose={() => { setSelected(null); setJustSavedId(null); }} onChange={upsert} onDelete={id => { setItems(current => current.filter(item => item.id !== id)); setSelected(null); setVersion(value => value + 1); setNotice("Recommendation and original deleted."); }} />}
   </div>;
 }

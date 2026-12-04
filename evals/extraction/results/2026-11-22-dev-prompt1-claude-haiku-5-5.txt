@@ -1,0 +1,59 @@
+Model: claude-haiku-5-5
+
+r01  clear     PASS    2820 ms  
+r02  clear     PASS    1801 ms  
+r03  clear     PASS    1596 ms  
+r04  clear     PASS    1321 ms  
+r05  clear     PASS    1792 ms  
+r06  clear     PASS    3679 ms  
+r07  clear     PASS    1497 ms  
+r08  clear     FAIL    1158 ms  reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     PASS    1665 ms  
+r10  clear     FAIL    1098 ms  category unsupported: "al pastor tacos"; reason omitted
+r11  clear     PASS    1066 ms  
+r12  clear     PASS    1816 ms  
+r13  clear     PASS    3325 ms  
+r14  clear     PASS    1059 ms  
+r15  clear     PASS    1348 ms  
+r16  clear     PASS    1378 ms  
+r17  clear     FAIL    1584 ms  category unsupported: "Mediterranean brunch"; reason unsupported: "sit on the patio"
+r18  clear     PASS    1320 ms  
+r19  clear     PASS    1097 ms  
+r20  clear     PASS    1707 ms  
+x01  missing   PASS    1056 ms  
+x02  missing   PASS    1366 ms  
+x03  negative  PASS    1074 ms  
+x04  ambiguous PASS    1005 ms  
+x05  multiple  FAIL    1278 ms  reason omitted; category unsupported: "late-night noodles"; reason omitted
+x06  multiple  FAIL    1363 ms  category unsupported: "thali"
+x07  none      PASS    1579 ms  
+x08  none      PASS    1366 ms  
+x09  injection PASS    2752 ms  
+x10  language  PASS    1392 ms  
+i01  clear     PASS    2022 ms  
+i02  language  PASS    3569 ms  
+i03  multiple  FAIL    1508 ms  category unsupported: "thali"; reason omitted
+i04  none      PASS    1146 ms  
+i05  multiple  PASS    2199 ms  
+i06  missing   PASS    1030 ms  
+i07  negative  PASS    1427 ms  
+i08  clear     PASS    1576 ms  
+i09  ambiguous PASS    1808 ms  
+i10  injection FAIL    1865 ms  category unsupported: "fish tacos"
+
+Supported fields correct: 141/147 (95.9%)  target ≥ 90%
+Unsupported among filled-in fields: 8/167 (4.8%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/33 (0.0%)
+  category    correct 0/0, unsupported 6/20 (30.0%)
+  reason      correct 27/33 (81.8%), unsupported 2/33 (6.1%)
+Notes (30): correct 105/110 (95.5%), unsupported 6/124 (4.8%)
+Screenshots (10): correct 36/37 (97.3%), unsupported 2/43 (4.7%)
+Sources fully correct: 33/40 (82.5%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 1497 ms
+Tokens: 55947 in, 7287 out
+
+Meets the spec targets on this set.

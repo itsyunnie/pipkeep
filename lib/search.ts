@@ -14,7 +14,7 @@ function contains(text:string,term:string,allowPlural=true):boolean{
 }
 // A note the user typed is their own text, so it is searchable before it is organized.
 // Sources waiting on unconfirmed AI suggestions stay out until someone confirms them.
-function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="openai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
+function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="ai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
 export function rankRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
   const {searched,degraded}=searchScope(records,category);
   const terms=queryTerms(query);

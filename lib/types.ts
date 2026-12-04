@@ -9,7 +9,7 @@ export type Recommendation = {
   fields: Fields;
   source: { kind: "note" | "image"; original_note: string | null; image_url: string | null; filename: string | null };
   created_at: string; updated_at: string;
-  method: "manual" | "openai" | null;
+  method: "manual" | "ai" | null;
   error: string | null;
   candidates: Candidate[];
   is_sample: boolean;
