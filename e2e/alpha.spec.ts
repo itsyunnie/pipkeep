@@ -171,10 +171,13 @@ test("search feedback follows the response mode and clears after a hybrid search
     });
     await page.goto("/");
     await expect(page.locator(".search-explainer")).toContainText("Words and meaning");
+    await expect(page.locator("#search-data-notice")).toContainText("Voyage AI");
+    await expect(page.getByRole("textbox",{name:"Search recommendations"})).toHaveAttribute("aria-describedby","search-data-notice");
     await page.getByRole("textbox",{name:"Search recommendations"}).fill("coffee");
     await page.getByRole("button",{name:"Search",exact:true}).click();
     await expect(page.locator(".search-explainer")).toContainText("Keyword search");
     await expect(page.getByText("This search used keywords only.",{exact:true})).toBeVisible();
+    await expect(page.locator("#search-data-notice")).toContainText("text may already have been sent");
     await expect(page.locator(".match-label")).toHaveText("Close match");
     await page.getByRole("textbox",{name:"Search recommendations"}).fill("calm coffee");
     await page.getByRole("button",{name:"Search",exact:true}).click();
@@ -185,5 +188,8 @@ test("search feedback follows the response mode and clears after a hybrid search
     await page.getByRole("textbox",{name:"Search recommendations"}).fill("no nearby result");
     await page.getByRole("button",{name:"Search",exact:true}).click();
     await expect(page.getByText("Try a name, a location or a different description from the original note.",{exact:true})).toBeVisible();
+    await page.setViewportSize({width:390,height:844});
+    await expect(page.locator("#search-data-notice")).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
   } finally { await request.delete(`/api/recommendations/${record.id}`); }
 });
