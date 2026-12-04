@@ -106,7 +106,7 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
       </main>
     </div>
     {notice && <div className="toast" role="status"><Check size={17} />{notice}<button type="button" className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice("")}><X size={15} /></button></div>}
-    {captureOpen && <CaptureDialog onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setJustSavedId(record.id); setNotice(config?.ai_enabled ? "Original saved. Reading the details for you…" : "Original saved. Add the details you want to remember."); }} />}
+    {captureOpen && <CaptureDialog cloud={cloud} onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setJustSavedId(record.id); setNotice(config?.ai_enabled ? "Original saved. Reading the details for you…" : "Original saved. Add the details you want to remember."); }} />}
     {selected && <RecordDialog key={selected.id} initial={selected} config={config} readOnOpen={selected.id === justSavedId} onClose={() => { setSelected(null); setJustSavedId(null); }} onChange={upsert} onDelete={id => { setItems(current => current.filter(item => item.id !== id)); setSelected(null); setVersion(value => value + 1); setNotice("Recommendation and original deleted."); }} />}
   </div>;
 }

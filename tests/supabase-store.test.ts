@@ -21,7 +21,7 @@ describe("Supabase store without a connection", () => {
 
   it("checks a capture before sending anything", async () => {
     await expect(store.create({ capture_id: randomUUID() })).rejects.toMatchObject({ code: "SOURCE_REQUIRED" });
-    await expect(store.create({ capture_id: randomUUID(), note, image: { data: png, mimeType: "image/png", filename: "a.png" } })).rejects.toMatchObject({ code: "IMAGES_UNAVAILABLE", status: 501 });
+    await expect(store.create({ capture_id: randomUUID(), note, image: { data: png, mimeType: "image/png", filename: "a.png" } })).rejects.toMatchObject({ code: "DIRECT_UPLOAD_REQUIRED", status: 400 });
     await expect(store.get("not-an-id")).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -122,4 +122,34 @@ describe.skipIf(!url || !publishable || !secret)("Supabase store on a real proje
       expect((await ana.client.from("recommendations").select("id").eq("id", mine)).data).toHaveLength(1);
     });
   });
+
+  it("keeps a real uploaded original private, unchanged and removable", async () => {
+    const sharp = (await import("sharp")).default;
+    const original = await sharp({ create: { width: 60, height: 40, channels: 3, background: "#eee8f6" } }).png().toBuffer();
+    const store = new SupabaseStore(ana.client, ana.id), otherStore = new SupabaseStore(ben.client, ben.id);
+    const capture_id = randomUUID(), upload = await store.prepareUpload({ capture_id, mimeType: "image/png", filename: "synthetic.png", size: original.length });
+    let id: string | undefined;
+    try {
+      const sent = await ana.client.storage.from("sources").uploadToSignedUrl(upload.path, upload.token, original, { contentType: "image/png" });
+      expect(sent.error).toBeNull();
+      const record = await store.create({ capture_id, uploaded_image: { path: upload.path, mimeType: "image/png", filename: "synthetic.png" } });
+      id = record.id;
+      expect((await store.source(record.id)).data).toEqual(original);
+      await expect(otherStore.source(record.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect((await ben.client.storage.from("sources").download(upload.path)).error).not.toBeNull();
+      expect((await visitor.storage.from("sources").download(upload.path)).error).not.toBeNull();
+      expect((await ana.client.storage.from("sources").upload(upload.path, original, { contentType: "image/png", upsert: true })).error).not.toBeNull();
+      await ana.client.storage.from("sources").remove([upload.path]);
+      expect((await store.source(record.id)).data).toEqual(original);
+      const changed = await ana.client.from("recommendations").update({ original_note: "Changed" }).eq("id", record.id);
+      expect(changed.error?.code).toBe("42501");
+      await store.delete(record.id);
+      expect((await ana.client.storage.from("sources").download(upload.path)).error).not.toBeNull();
+      await expect(store.get(record.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    } finally {
+      if (id) await store.delete(id);
+      await ana.client.storage.from("sources").remove([upload.path]);
+    }
+  });
+
 });

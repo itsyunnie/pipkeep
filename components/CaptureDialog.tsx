@@ -4,15 +4,17 @@ import { useRef, useState, type FormEvent } from "react";
 import { Check, FileText, ImagePlus, LoaderCircle, Upload, X } from "lucide-react";
 import type { Recommendation } from "@/lib/types";
 import { Modal } from "./Modal";
-import { api, errorMessage } from "./api";
+import { api, errorMessage, jsonBody } from "./api";
+import { prepareCloudUpload, uploadCloudImage, type UploadTicket } from "./cloud-upload";
 
-export function CaptureDialog({ onClose, onSaved }: { onClose: () => void; onSaved: (record: Recommendation) => void }) {
+export function CaptureDialog({ onClose, onSaved, cloud = false }: { onClose: () => void; onSaved: (record: Recommendation) => void; cloud?: boolean }) {
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const captureId = useRef(crypto.randomUUID());
   const fileInput = useRef<HTMLInputElement>(null);
+  const upload = useRef<{ file: File; ticket: UploadTicket } | null>(null);
   function chooseFile(candidate: File | undefined) {
     setError("");
     if (!candidate) return;
@@ -28,7 +30,16 @@ export function CaptureDialog({ onClose, onSaved }: { onClose: () => void; onSav
     data.set("capture_id", captureId.current);
     if (note.trim()) data.set("note", note.trim());
     if (file) data.set("image", file);
-    try { const { record } = await api<{ record: Recommendation }>("/api/recommendations", { method: "POST", body: data }); onSaved(record); }
+    try {
+      let request: RequestInit = { method: "POST", body: data };
+      if (cloud && file) {
+        if (upload.current?.file !== file || upload.current.ticket.expired) upload.current = { file, ticket: await prepareCloudUpload(file, captureId.current) };
+        await uploadCloudImage(file, upload.current.ticket);
+        request = { method: "POST", ...jsonBody({ capture_id: captureId.current, note: note.trim() || undefined, uploaded_image: { path: upload.current.ticket.path, mimeType: file.type, filename: file.name } }) };
+      }
+      const { record } = await api<{ record: Recommendation }>("/api/recommendations", request);
+      onSaved(record);
+    }
     catch (error) { setError(errorMessage(error)); setBusy(false); }
   }
   return <Modal title="Keep a recommendation" onClose={onClose} busy={busy}>
