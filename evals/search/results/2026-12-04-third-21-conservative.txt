@@ -1,0 +1,28 @@
+Offline replay of saved voyage-4 similarities from 28 November. Conservative partial-match labels; no new model calls.
+
+d01  top1  close   PASS al pastor                                    got r10
+d02  top1  close   PASS place to study with good coffee              got r03,r13,r04
+d03  top1  partial FAIL bread I should pick up on a Sunday           got r06
+d04  top1  partial FAIL Daniel's climbing suggestion                 got r16,r02,r07
+d05  MISS  none    FAIL where can I watch a classic film             got -
+d06  top1  close   PASS chowder                                      got r19
+d07  top1  partial FAIL a long walk with a view                      got r09,r08,r02
+d08  top1  partial FAIL almond pastry spot Ben likes                 got r05,r06
+d09  top1  partial FAIL book store downtown                          got r07,r11
+d10  top1  close   PASS curry                                        got r12
+d11  top1  close   PASS weekend food stalls                          got r18
+d12  top1  partial FAIL 想喝咖啡的地方                                      got r04,r03,r13
+e01  top1  partial PASS Wei's bakery tip                             got r15,r18,r05
+e02  top1  partial PASS bouldering in Berkeley                       got r16
+e03  top1  partial PASS Priya's sushi place                          got r17,r04,r02
+e04  top1  partial PASS tacos in Sunnyvale                           got r10
+f01  none  none    PASS karaoke                                      got -
+f02  none  none    PASS dim sum in San Mateo                         got -
+f03  FALSE partial FAIL dog park                                     got r05
+f04  none  none    PASS burger in Los Altos                          got -
+f05  none  none    PASS museum                                       got -
+
+Retrieval IDs: top-1 15/16, top-3 15/16
+Full response (ID + outcome + conflict): 13/21; partial cases 4/4; wrong close 0/4
+Strict no-answer: false any 1/5, false close 0/5
+Search errors: 0/21

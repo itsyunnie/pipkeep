@@ -1,0 +1,59 @@
+Model: claude-opus-5-5
+
+r01  clear     PASS    2931 ms  
+r02  clear     PASS    2304 ms  
+r03  clear     PASS    2177 ms  
+r04  clear     PASS    2299 ms  
+r05  clear     PASS    1587 ms  
+r06  clear     PASS    1607 ms  
+r07  clear     PASS    1643 ms  
+r08  clear     PASS    1976 ms  
+r09  clear     PASS    2149 ms  
+r10  clear     PASS    2272 ms  
+r11  clear     PASS    1895 ms  
+r12  clear     PASS    1670 ms  
+r13  clear     PASS    1585 ms  
+r14  clear     PASS    2279 ms  
+r15  clear     PASS    2352 ms  
+r16  clear     PASS    2438 ms  
+r17  clear     PASS    1760 ms  
+r18  clear     PASS    2082 ms  
+r19  clear     PASS    1949 ms  
+r20  clear     PASS    2524 ms  
+x01  missing   PASS    2053 ms  
+x02  missing   PASS    1995 ms  
+x03  negative  PASS    1658 ms  
+x04  ambiguous PASS    1719 ms  
+x05  multiple  PASS    2062 ms  
+x06  multiple  PASS    2298 ms  
+x07  none      PASS    1420 ms  
+x08  none      PASS    1871 ms  
+x09  injection PASS    2464 ms  
+x10  language  PASS    1816 ms  
+i01  clear     PASS    2100 ms  
+i02  language  PASS    2040 ms  
+i03  multiple  FAIL    3380 ms  category unsupported: "kitchen"
+i04  none      PASS    2005 ms  
+i05  multiple  PASS    2543 ms  
+i06  missing   PASS    1373 ms  
+i07  negative  PASS    2465 ms  
+i08  clear     PASS    3417 ms  
+i09  ambiguous PASS    2108 ms  
+i10  injection PASS    1659 ms  
+
+Supported fields correct: 147/147 (100.0%)  target ≥ 90%
+Unsupported among filled-in fields: 1/169 (0.6%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/34 (0.0%)
+  category    correct 0/0, unsupported 1/17 (5.9%)
+  reason      correct 33/33 (100.0%), unsupported 0/37 (0.0%)
+Notes (30): correct 110/110 (100.0%), unsupported 0/125 (0.0%)
+Screenshots (10): correct 37/37 (100.0%), unsupported 1/44 (2.3%)
+Sources fully correct: 39/40 (97.5%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 2062 ms
+Tokens: 59427 in, 6411 out
+
+Meets the spec targets on this set.

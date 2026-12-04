@@ -68,18 +68,18 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 |---|---|
 | Persistent note and screenshot capture; immutable source | Hosted Auth/RLS/Storage and redeploy verification |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
-| Source-backed keyword close/partial/no-result search | Live model account, model comparison and extraction quality |
+| Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
 | Responsive desktop/mobile UI; keyboard dialogs | Public deployment and actual teammate PR review |
-| Optional real OpenAI adapter and SDK-mocked tests | Real OpenAI calls have **not** been performed |
+| Claude adapter and three synthetic screenshot calls reported in [PR #33](https://github.com/itsyunnie/pipkeep/pull/33) | Real-phone screenshots and held-out extraction evaluation |
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `OPENAI_API_KEY` without posting it to chat or committing it, then restart. `OPENAI_MODEL` defaults to the specification's `gpt-5.4-mini-2026-03-17`. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
-The optional adapter uses actual Responses structured outputs, nullable fields, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. A key/configuration alone does not establish quality: live integration and held-out evaluation remain separate tasks.
+The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. Oversized images are resized or compressed only for the model request; the saved original stays unchanged. The three synthetic screenshot calls in PR #33 are an initial integration check; real screenshots and held-out evaluation remain separate tasks.
 
 ## Checks
 
@@ -91,15 +91,72 @@ pnpm build
 pnpm eval:search
 ```
 
-`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the table from `supabase/migrations/`. Our shared project already has this table; run the migration only when setting up a fresh project. It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
+`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the tables from `supabase/migrations/`. Our shared project already has them; when setting up a fresh project, paste each file into its SQL Editor, in order, and run it. It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
 
 Typecheck, unit coverage, browser tests and build also run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
+## Search
+
+Without a Voyage key, search matches the words of the query against saved details and notes. With `VOYAGE_API_KEY` set, it also compares by meaning, so "that Italian place in NYC" finds a note that only says "handmade pasta" and "New York". Each record's vector is made once and remade only when its text changes; a search sends the query, and any records that still need a vector, to Voyage. If Voyage fails or is rate-limited, the search uses keywords only and the results say so.
+
+The two rankings are fused, and each result is labelled:
+
+- **close**: every searchable word of the query is in the record.
+- **partial**: the record shares a word about the subject, is similar in meaning, or comes from the person the query names, but some query words are unverified. Those words are listed. Similarity helps find a record; it does not confirm extra details.
+- left out: a record that only shares the place, or nothing. A search for something never saved returns no result.
+
+A Voyage account without a payment method is limited to 3 requests a minute, which is not enough for a demo. Adding a payment method lifts the limit; the free allowance still applies.
+
 ## Search evaluation
 
-`pnpm eval:search` scores 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning.
+`pnpm eval:search` scores keyword search on 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning. `pnpm eval:search --hybrid` scores the combined search (needs a Voyage key); a second file replaces the queries, for example `pnpm eval:search evals/search/dev-set.json evals/search/check-queries.json --hybrid`.
 
-The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full responses**. Of six mistaken-memory cases, two have the correct first result and warning. For four strict no-answer queries, search returns **3/4 false matches** (all partial; **0/4 false close matches**). These are remaining keyword limitations. Tests keep the dataset counts and measured rates from regressing. Semantic search (PIP-13) and the separate held-out evaluation remain later work; this development set is not the formal 60-source/60-query evaluation.
+Keyword results and `voyage-4` similarity scores were measured on 28 November 2026 on the same 20 synthetic records. Hybrid rows below replay those saved scores offline on 4 December with conservative partial labels; no new model calls. "Full response" means the first result is an expected record, the close/partial/none label is right and a partial match names what is missing.
+
+| Queries | Search | Top-1 | Top-3 | Full response | Results for something never saved | Unsupported detail called close |
+|---|---|---|---|---|---|---|
+| First 33 (the rule was designed on these) | keyword | 23/29 | 27/29 | 16/33 | 3/4 | 0/6 |
+| | hybrid | 29/29 | 29/29 | 22/33 | 0/4 | 0/6 |
+| Second 24 (the rule was revised on these) | keyword | 14/19 | 17/19 | 8/24 | 2/5 | 0/5 |
+| | hybrid | 19/19 | 19/19 | 13/24 | 0/5 | 0/5 |
+| Third 21 (ranking not tuned on these) | keyword | 9/16 | 13/16 | 8/21 | 3/5 | 0/4 |
+| | hybrid | 15/16 | 15/16 | 13/21 | 1/5 | 0/4 |
+
+These are development results, not acceptance results: the records are synthetic, Claude Code wrote and labelled the second and third batches, and the spec's held-out set does not exist yet. The write-up, the model comparison and the known failures are in `evals/search/results/`. The measured similarity scores are saved in `evals/search/similarities.json`. Run `pnpm eval:search --saved` to replay them without a key; pass either query file for the other batches. Retrieval stays the same, but many valid paraphrases now remain partial. The old scores and the offline replay are both kept in `evals/search/results/`.
+
+## Extraction evaluation
+
+`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models. Completed runs save the structured responses, prompt, labels and scores in `.data/evals/` for rescoring; this folder stays local. Review any outputs before sharing them.
+
+The set has 40 synthetic sources: the 20 notes of the search set, 10 harder notes, and 10 mock chat screenshots (missing fields, a warning, hearsay, several places in one message, a group chat, no recommendation, an instruction hidden in the message, Chinese, screen clutter). Labels follow the source only. The two rates and their targets come from the Technical Specification:
+
+- **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
+- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
+
+With the labels corrected on 4 December 2026, one run per model on prompt 2 ([details and limits](evals/extraction/results/2026-12-04-dev.md)):
+
+| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|
+| `claude-opus-5-5` | 98.2% | 1.8% | 1.8 s | $0.37 |
+| `claude-sonnet-5-5` | 95.1% | 4.2% | 2.0 s | $0.18 |
+| `claude-haiku-5-5` | 98.2% | 7.8% (misses the target) | 1.5 s | $0.01 |
+
+Haiku fills in categories the source does not state, so the default stays `claude-opus-5-5`.
+
+Historical scores under the original category labels, measured on 22 November 2026, one run per model per prompt ([details and limits](evals/extraction/results/2026-11-22-dev.md)). Prompt 2 adds one sentence saying what a category is; nothing else changed.
+
+| Model | Prompt | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 1 | 97.3% | 2.4% | 2.3 s | $0.35 |
+| `claude-opus-5-5` | 2 | 100.0% | 0.6% | 2.1 s | $0.37 |
+| `claude-sonnet-5-5` | 1 | 94.6% | 6.8% | 1.9 s | $0.18 |
+| `claude-sonnet-5-5` | 2 | 96.6% | 3.0% | 1.9 s | $0.18 |
+| `claude-haiku-5-5` | 1 | 95.9% | 4.8% | 1.5 s | $0.01 |
+| `claude-haiku-5-5` | 2 | 99.3% | 1.7% | 1.4 s | $0.01 |
+
+The category labels were corrected on 4 December: explicit place types now count as required, and dishes, cuisines and guessed types are unsupported. The old runs kept score reports but not structured responses, so these numbers cannot be rescored and must not be used as current accuracy. A new model run is still needed.
+
+These are development-set numbers from synthetic sources, and the prompt was changed after looking at the same sources, so they are not the held-out acceptance result. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
 
 ## Project map
 
@@ -109,7 +166,9 @@ The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full
 - `supabase/migrations/`: the Postgres table and its row-level security rules.
 - `lib/auth.ts`: says which owner a request belongs to. Cloud mode verifies the Supabase session; local mode uses the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
-- `lib/extraction.ts`: optional OpenAI integration, isolated from manual operation.
+- `lib/embeddings.ts`: the Voyage AI client that turns text into vectors, and the text that stands for each record.
+- `lib/hybrid-search.ts`: combines the keyword ranking with similarity by meaning and decides close / partial / no match. Falls back to keyword search without a key or when the provider fails.
+- `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
 - `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.
 - `docs/evidence/`: screenshots from the running app (all example recommendations are synthetic). Regenerate with `node scripts/evidence-screenshots.mjs` while `pnpm dev` is running.
@@ -123,4 +182,4 @@ Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0b
 
 Contracts are in `docs/superpowers/specs/2026-11-02-alpha-design.md` and `lib/types.ts`. An original is returned as a retained note or `/api/recommendations/{id}/source`; private filesystem paths are not exposed. Each edit requires the returned revision. Image bytes must pass a full decoder before persistence. Keys and raw provider exceptions never appear in client responses.
 
-Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [OpenAI structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [specified model](https://developers.openai.com/api/docs/models/gpt-5.4-mini). These references do not represent live account validation.
+Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). These references do not represent live account validation.
