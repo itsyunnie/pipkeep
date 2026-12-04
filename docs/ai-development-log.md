@@ -70,4 +70,9 @@ Walking through the app showed that a saved screenshot stays empty and unsearcha
 
 SDK usage was checked against the installed package's types instead of memory. That caught one difference from the OpenAI version: when a reply does not fit the schema, this SDK raises its base error class, so that case is mapped to "unusable response" explicitly. Thinking cannot be switched off on `claude-opus-5-5`, so the spec's "reasoning: none" became low effort.
 
-The stored label for extracted records changed from `openai` to `ai`. Tests still mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build pass, but **no real model call has been made yet**.
+The stored label for extracted records changed from `openai` to `ai`. The automated provider tests mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build passed. PR #33 also records three real calls on synthetic screenshots, including English, Chinese and a mixed recommendation/warning source. Real-phone screenshots and held-out quality testing remain pending.
+
+
+## 4 December 2026 — extraction review fixes (Codex)
+
+Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
