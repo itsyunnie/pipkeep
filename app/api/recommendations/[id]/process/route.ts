@@ -8,9 +8,13 @@ export const maxDuration=60;
 export async function POST(request:Request,context:{params:Promise<{id:string}>}){return guard(request,async owner=>{
   const {revision}=revisionSchema.parse(await request.json());const id=(await context.params).id;
   if(!process.env.OPENAI_API_KEY?.trim())throw new AppError("AI_UNAVAILABLE","AI extraction is not connected. Your source is saved; add the details manually.",503);
-  const store=await getRequestStore(owner), {record,token}=await store.beginProcess(id,revision);
+  const store=await getRequestStore(owner);
+  const saved=await store.get(id);
+  const image=saved.source.kind==="image"?await store.source(id):undefined;
+  // Download the immutable original before starting the model lease. The revision is checked again here.
+  const {record,token}=await store.beginProcess(id,revision);
   try{
-    const result=await extractSource({note:record.source.original_note,image:record.source.kind==="image"?await store.source(id):undefined});
+    const result=await extractSource({note:record.source.original_note,image});
     const updated=await store.finishProcess(id,record.revision,token,result.candidates);
     return NextResponse.json({record:updated,candidates:updated.candidates});
   }catch(error){

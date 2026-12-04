@@ -17,11 +17,12 @@ test("large cloud screenshot goes direct, stays private and is removed (HTTP fix
   expect(image.length).toBeGreaterThan(4.5 * 1024 * 1024);
   await page.getByRole("button", { name: "Add recommendation", exact: true }).click();
   await page.locator('input[type="file"]').setInputFiles({ name: "synthetic-noise.png", mimeType: "image/png", buffer: image });
-  const directPut = page.waitForRequest(request => request.method() === "PUT" && request.url().includes(":3201/storage/"));
+  const directPut = page.waitForResponse(response => response.request().method() === "PUT" && response.url().includes(":3201/storage/"));
   const finalized = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/api/recommendations"));
   await page.getByRole("button", { name: "Save original", exact: true }).click();
-  const uploadRequest = await directPut;
-  expect(uploadRequest.postDataBuffer()?.length).toBe(image.length);
+  const uploadResponse = await directPut, uploadRequest = uploadResponse.request();
+  expect(uploadResponse.status()).toBe(200);
+  expect((await uploadResponse.json()).receivedBytes).toBe(image.length);
   const result = await finalized;
   expect(result.status()).toBe(201);
   expect(result.request().postDataBuffer()!.length).toBeLessThan(2048);

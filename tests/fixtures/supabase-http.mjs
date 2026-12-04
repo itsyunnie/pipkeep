@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
     const chunks = []; let size = 0;
     for await (const chunk of req) { size += chunk.length; if (size > 10 * 1024 * 1024) return send(413, {}); chunks.push(chunk); }
     objects.set(path, { data: Buffer.concat(chunks), mime: req.headers["content-type"] });
-    return send(200, { Key: "sources/" + path });
+    return send(200, { Key: "sources/" + path, receivedBytes: size });
   }
   if (req.method === "GET" && url.pathname.startsWith("/storage/v1/object/sign/sources/")) {
     const path = decodeURIComponent(url.pathname.split("/sources/")[1]);
@@ -48,7 +48,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname.startsWith("/storage/v1/")) {
     const account = userFor(req); if (!account) return send(401, {});
     const path = decodeURIComponent(url.pathname.split("/sources/")[1] || "");
-    if (req.method === "HEAD" && url.pathname.startsWith("/storage/v1/object/sources/") && path.startsWith(account.user.id + "/")) return send(objects.has(path) ? 200 : 404);
+    if (req.method === "GET" && url.pathname.startsWith("/storage/v1/object/info/sources/") && path.startsWith(account.user.id + "/")) return objects.has(path) ? send(200, { name: path }) : send(404, { code: "NoSuchKey", message: "Missing object" });
     if (req.method === "POST" && path.startsWith(account.user.id + "/")) {
       const token = randomUUID();
       if (url.pathname.includes("/upload/sign/")) { uploadTokens.set(token, path); return send(200, { url: `/object/upload/sign/sources/${path}?token=${token}` }); }
