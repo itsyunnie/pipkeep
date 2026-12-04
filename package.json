@@ -15,7 +15,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "seed": "node --import tsx scripts/seed.ts",
-    "eval:search": "node --import tsx evals/search/run.ts"
+    "eval:search": "node --import tsx evals/search/run.ts",
+    "eval:extraction": "node --env-file-if-exists=.env.local --import tsx evals/extraction/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",

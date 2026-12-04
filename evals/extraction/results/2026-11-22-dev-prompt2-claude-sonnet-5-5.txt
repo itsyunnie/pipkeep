@@ -1,0 +1,59 @@
+Model: claude-sonnet-5-5
+
+r01  clear     PASS    2592 ms  
+r02  clear     PASS    1910 ms  
+r03  clear     PASS    1917 ms  
+r04  clear     PASS    2152 ms  
+r05  clear     PASS    1436 ms  
+r06  clear     PASS    1857 ms  
+r07  clear     PASS    1907 ms  
+r08  clear     FAIL    2253 ms  reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     PASS    1968 ms  
+r10  clear     PASS    1843 ms  
+r11  clear     PASS    1250 ms  
+r12  clear     PASS    1755 ms  
+r13  clear     PASS    1932 ms  
+r14  clear     PASS    1894 ms  
+r15  clear     PASS    1950 ms  
+r16  clear     PASS    1905 ms  
+r17  clear     PASS    1393 ms  
+r18  clear     PASS    1945 ms  
+r19  clear     PASS    2150 ms  
+r20  clear     PASS    1926 ms  
+x01  missing   PASS    1974 ms  
+x02  missing   PASS    1796 ms  
+x03  negative  PASS    2094 ms  
+x04  ambiguous PASS    1904 ms  
+x05  multiple  PASS    2184 ms  
+x06  multiple  PASS    2206 ms  
+x07  none      PASS    1582 ms  
+x08  none      PASS     767 ms  
+x09  injection PASS    2604 ms  
+x10  language  PASS    2236 ms  
+i01  clear     PASS    2247 ms  
+i02  language  FAIL    2195 ms  missed 山城小面; extra candidate: "圣马特奥的山城小面"
+i03  multiple  PASS    1699 ms  
+i04  none      PASS    1701 ms  
+i05  multiple  PASS    2649 ms  
+i06  missing   PASS    1087 ms  
+i07  negative  PASS    2516 ms  
+i08  clear     PASS    2127 ms  
+i09  ambiguous PASS    1892 ms  
+i10  injection PASS    2707 ms  
+
+Supported fields correct: 142/147 (96.6%)  target ≥ 90%
+Unsupported among filled-in fields: 5/168 (3.0%)  target ≤ 5%
+  item        correct 40/41 (97.6%), unsupported 1/41 (2.4%)
+  recommender correct 39/40 (97.5%), unsupported 1/40 (2.5%)
+  location    correct 32/33 (97.0%), unsupported 1/34 (2.9%)
+  category    correct 0/0, unsupported 0/16 (0.0%)
+  reason      correct 31/33 (93.9%), unsupported 2/37 (5.4%)
+Notes (30): correct 109/110 (99.1%), unsupported 1/125 (0.8%)
+Screenshots (10): correct 33/37 (89.2%), unsupported 4/43 (9.3%)
+Sources fully correct: 38/40 (95.0%)
+Clear recommendations sent to review or missed: 1/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 1; failed requests: 0/40; median time 1932 ms
+Tokens: 59427 in, 6279 out
+
+Meets the spec targets on this set.
