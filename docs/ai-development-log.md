@@ -84,7 +84,7 @@ The stored label for extracted records changed from `openai` to `ai`. Tests stil
 
 Yuxuan pointed out that the scoring tool only covered typed notes, while screenshots are the main way into the product. Claude Code added 10 mock chat screenshots to the development set, each drawn from a chat stored next to it, and the tool now reports notes and screenshots separately and adds up token use.
 
-With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The raw outputs are in `evals/extraction/results/`.
+With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The score reports are in `evals/extraction/results/`; structured responses were not retained.
 
 What the numbers changed in our thinking: the cheapest model is close to the most expensive one on this set, and the commonest error for all three is a dish written into the category field, because the prompt never says what a category is. That is a prompt problem to fix and re-measure, not a reason to pay for a bigger model. The limits are written next to the results: one run each, synthetic sources, AI-assisted labels, and not the held-out set.
 
@@ -97,3 +97,7 @@ Prompt sentence added: "category is the general kind of place in a word or two (
 Re-running the same 40 sources with nothing else changed: supported fields correct went from 97.3% to 100.0% on Opus 5.5, 94.6% to 96.6% on Sonnet 5.5 and 95.9% to 99.3% on Haiku 5.5; unsupported fields fell from 2.4% to 0.6%, 6.8% to 3.0% and 4.8% to 1.7%.
 
 Two things worth remembering. First, the fix had side effects: Haiku started calling trails a "park" because that word is among the examples, and Opus wrote "kitchen" for a restaurant whose name ends in Kitchen. Examples in a prompt get copied. Second, we resisted loosening two labels that looked too strict, so that the only difference between the rounds is the prompt. Both rounds cost about $1.10 in total, and the cheapest model ended within one field of the most expensive.
+
+## 4 December 2026 — extraction label review (Codex)
+
+The category labels did not match the revised prompt: every category was optional, and some accepted a dish, cuisine or guessed place type. Codex corrected the labels and added checks for omitted explicit categories and inferred types. Completed evaluation runs now keep structured responses, the prompt and labels locally for rescoring. The November results remain marked as historical; no new model calls were made for this review.

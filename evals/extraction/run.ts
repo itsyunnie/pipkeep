@@ -2,8 +2,9 @@
 // Two rates come from the Technical Specification:
 //   supported fields correct  = correct / fields the source supports (an omission is wrong)
 //   unsupported among filled  = filled-in fields the labels do not support / all filled-in fields
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { normalize } from "../../lib/search";
 import { FIELD_KEYS, type FieldKey } from "../../lib/types";
@@ -54,7 +55,7 @@ const outputSchema = z.object({
 
 export type EvalSource = z.infer<typeof sourceSchema>;
 export type EvalSet = z.infer<typeof setSchema>;
-export type Output = { candidates: { fields: Record<FieldKey, string | null>; positive: boolean; evidence?: string }[]; usage?: { input_tokens: number; output_tokens: number } };
+export type Output = { candidates: { fields: Record<FieldKey, string | null>; positive: boolean; evidence?: string }[]; transcript?: string; usage?: { input_tokens: number; output_tokens: number } };
 export type ExtractInput = { id: string; note: string | null; image?: { data: Buffer; mimeType: "image/png" } };
 export type ExtractFn = (source: ExtractInput) => Output | Promise<Output>;
 type Modality = "note" | "image";
@@ -63,7 +64,7 @@ type Counts = { reference: number; correct: number; populated: number; unsupport
 export type SourceResult = Counts & {
   id: string; kind: EvalSource["kind"]; modality: Modality; expected: number; got: number; extraCandidates: number;
   positives: number; missedPositive: number; negatives: number; wronglyPositive: number;
-  fullyCorrect: boolean; error: boolean; ms: number; problems: string[];
+  fullyCorrect: boolean; error: boolean; ms: number; problems: string[]; output: Output | null;
 };
 export type Summary = Counts & {
   sources: number; errors: number; fullyCorrect: number; extraCandidates: number;
@@ -98,13 +99,15 @@ export async function evaluate(input: unknown, extract: ExtractFn, options: { di
       id: source.id, kind: source.kind, modality: source.image ? "image" : "note", ...zero(), expected: source.expected.length, got: 0, extraCandidates: 0,
       positives: source.expected.filter(c => c.positive).length, missedPositive: 0,
       negatives: source.expected.filter(c => !c.positive).length, wronglyPositive: 0,
-      fullyCorrect: false, error: false, ms: 0, problems: [],
+      fullyCorrect: false, error: false, ms: 0, problems: [], output: null,
     };
     const add = (key: FieldKey, name: keyof Counts) => { r[name]++; byField[key][name]++; };
     const started = performance.now();
     let candidates: Output["candidates"] | null = null;
     try {
-      const output = outputSchema.parse(await extract(inputs[index]));
+      const raw = await extract(inputs[index]);
+      const output = outputSchema.parse(raw);
+      r.output = raw;
       candidates = output.candidates; inputTokens += output.usage?.input_tokens ?? 0; outputTokens += output.usage?.output_tokens ?? 0;
     }
     catch { r.error = true; r.problems.push("request failed or returned an invalid response"); }
@@ -182,7 +185,7 @@ export function format(summary: Summary): string {
 }
 
 if (process.argv[1] && process.argv[1].endsWith("extraction/run.ts")) void (async () => {
-  const { extractSource, EXTRACTION_MODEL } = await import("../../lib/extraction");
+  const { extractSource, EXTRACTION_MODEL, EXTRACTION_INSTRUCTIONS } = await import("../../lib/extraction");
   if (!process.env.ANTHROPIC_API_KEY?.trim()) {
     console.error("No model key is set, so nothing was measured. Add the key to .env.local and run again.");
     process.exitCode = 1;
@@ -190,8 +193,17 @@ if (process.argv[1] && process.argv[1].endsWith("extraction/run.ts")) void (asyn
   }
   try {
     const file = process.argv[2] ?? resolve(process.cwd(), "evals/extraction/dev-set.json");
-    const summary = await evaluate(JSON.parse(readFileSync(file, "utf8")), source => extractSource({ note: source.note, image: source.image }));
-    console.log(`Model: ${process.env.ANTHROPIC_MODEL?.trim() || EXTRACTION_MODEL}\n`);
+    const dataset = readFileSync(file, "utf8");
+    const model = process.env.ANTHROPIC_MODEL?.trim() || EXTRACTION_MODEL;
+    const startedAt = new Date().toISOString();
+    const summary = await evaluate(JSON.parse(dataset), source => extractSource({ note: source.note, image: source.image }));
+    // Keep responses with the labels and prompt used for this run, so a label fix can be rescored.
+    // Local by default: real sources and model responses must not be published automatically.
+    const outputFile = resolve(process.cwd(), ".data/evals", `extraction-${startedAt.replace(/[:.]/g, "-")}.json`);
+    mkdirSync(dirname(outputFile), { recursive: true });
+    writeFileSync(outputFile, JSON.stringify({ startedAt, model, instructions: EXTRACTION_INSTRUCTIONS,
+      dataset_sha256: createHash("sha256").update(dataset).digest("hex"), dataset: JSON.parse(dataset), summary }, null, 2), { flag: "wx", mode: 0o600 });
+    console.log(`Model: ${model}\nResponses and scores saved to ${outputFile}\n`);
     console.log(format(summary));
     const failures = targetFailures(summary);
     console.log(failures.length ? `\nBelow the spec targets: ${failures.join(", ")}` : "\nMeets the spec targets on this set.");

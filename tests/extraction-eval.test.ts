@@ -152,6 +152,16 @@ describe("extraction scoring", () => {
     expect(format(summary)).toContain("Tokens: 1900 in, 240 out");
   });
 
+  it("retains structured responses and evidence for rescoring", async () => {
+    const output = { candidates: [candidate(right)], transcript: note, usage: { input_tokens: 1900, output_tokens: 240 } };
+    const summary = await evaluate(one(), () => output);
+    const archived = JSON.parse(JSON.stringify(summary));
+    expect(archived.results[0].output).toEqual(output);
+    const rescored = await evaluate(one(), () => archived.results[0].output);
+    expect(rescored).toMatchObject({ correct: summary.correct, reference: summary.reference, unsupported: summary.unsupported });
+    expect((await evaluate(one(), () => { throw new Error("unavailable"); })).results[0].output).toBeNull();
+  });
+
   it.each([
     { description: "x", sources: [] },
     { ...one(), sources: [...one().sources, ...one().sources] },
@@ -205,6 +215,25 @@ describe("extraction development set", () => {
     expect(summary.byModality.note.sources + summary.byModality.image.sources).toBe(40);
     expect(summary.byModality.image.sources).toBe(10);
     expect(targetFailures(summary)).toEqual([]);
+  });
+
+  it("cannot meet the accuracy target by omitting every category", async () => {
+    const summary = await evaluate(set, async source => {
+      const output = await perfect(source);
+      return { candidates: output.candidates.map(c => ({ ...c, fields: { ...c.fields, category: null } })) };
+    }, { dir });
+    expect(summary.byField.category).toMatchObject({ reference: 17, correct: 0 });
+    expect(summary.fullyCorrect).toBeLessThan(40);
+    expect(targetFailures(summary)).toContain("supported fields below 90%");
+  });
+
+  it.each(["Italian", "Pasta", "Restaurant"])("does not infer %s from Nonna Lucia's pasta", async category => {
+    const source = set.sources.find(s => s.id === "r11")!;
+    const output = await perfect({ id: source.id, note: source.note! });
+    output.candidates[0].fields.category = category;
+    const summary = await evaluate({ description: "category check", sources: [source] }, () => output);
+    expect(summary.byField.category).toMatchObject({ reference: 0, populated: 1, unsupported: 1 });
+    expect(summary.fullyCorrect).toBe(0);
   });
 
   it("only labels text that appears in the source", () => {
