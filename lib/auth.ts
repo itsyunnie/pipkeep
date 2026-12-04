@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "./supabase-server";
 export async function signedInUser() {
   const client = await createSupabaseServerClient();
   const { data, error } = await client.auth.getUser();
-  if (error && (!error.status || error.status >= 500)) throw new AppError("AUTH_UNAVAILABLE", "Sign-in could not be checked. Please try again.", 503, true);
+  if (error && (!error.status || error.status === 429 || error.status >= 500)) throw new AppError("AUTH_UNAVAILABLE", "Sign-in could not be checked. Please try again.", 503, true);
   return error ? null : data.user;
 }
 

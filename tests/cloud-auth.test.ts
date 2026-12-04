@@ -35,8 +35,8 @@ describe("verified request owner", () => {
     expect(response.status).toBe(401); expect(action).not.toHaveBeenCalled();
     expect(response.headers.get("cache-control")).toContain("no-store");
   });
-  it("does not mistake an unavailable auth service for a signed-out session", async () => {
-    client.auth.getUser.mockResolvedValue({ data: { user: null }, error: { status: 503 } });
+  it.each([0, 429, 503])("does not mistake auth status %s for a signed-out session", async status => {
+    client.auth.getUser.mockResolvedValue({ data: { user: null }, error: { status } });
     await expect(currentOwner(new Request("https://pipkeep.example"))).rejects.toMatchObject({ code: "AUTH_UNAVAILABLE", status: 503 });
   });
   it("accepts the original host when Next uses an internal request URL", () => {

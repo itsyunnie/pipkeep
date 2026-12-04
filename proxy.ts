@@ -28,7 +28,8 @@ export async function proxy(request: NextRequest) {
     });
     // Refresh before rendering, and forward the new cookies to the route as well as the browser.
     const { data, error } = await client.auth.getUser();
-    if (!data.user && !error?.status?.toString().startsWith("5") && request.nextUrl.pathname === "/") return finish(NextResponse.redirect(new URL("/login", request.url)));
+    if (error && (!error.status || error.status === 429 || error.status >= 500)) return finish(NextResponse.json({ error: { code: "AUTH_UNAVAILABLE", message: "Sign-in could not be checked. Please try again.", retryable: true } }, { status: 503 }));
+    if (!data.user && request.nextUrl.pathname === "/") return finish(NextResponse.redirect(new URL("/login", request.url)));
     return finish(NextResponse.next({ request: { headers: request.headers } }));
   } catch {
     return finish(NextResponse.json({ error: { code: "CLOUD_UNAVAILABLE", message: "The cloud library is temporarily unavailable.", retryable: true } }, { status: 503 }));
