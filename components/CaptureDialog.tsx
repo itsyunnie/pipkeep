@@ -52,7 +52,8 @@ export function CaptureDialog({ onClose, onSaved, cloud = false }: { onClose: ()
       <input ref={fileInput} className="sr-only" type="file" accept="image/png,image/jpeg" id="capture-image" disabled={busy} onChange={event => chooseFile(event.target.files?.[0])} />
       {file ? <div className="attached-file"><ImagePlus size={23} /><div><strong>{file.name}</strong><span>{(file.size / 1024).toFixed(0)} KB · Ready to save</span></div><button type="button" className="icon-button" aria-label="Remove screenshot" disabled={busy} onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ""; }}><X size={18} /></button></div> :
         <button className="upload-zone" type="button" disabled={busy} onClick={() => fileInput.current?.click()} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); chooseFile(event.dataTransfer.files[0]); }}><Upload size={23} /><strong>Choose a screenshot</strong><span>JPG or PNG, up to 10 MB · You can also drop it here</span></button>}
-      <p className="source-assurance"><Check size={16} aria-hidden="true" />The original stays with your recommendation.</p>
+      <p className="source-assurance"><Check size={16} aria-hidden="true" />The original is saved first and stays with your recommendation.</p>
+      <p className="field-hint">If AI extraction is enabled, your note and screenshot are sent to the AI provider to read the details.</p>
       {error && <p className="error-message" role="alert">{error}</p>}
       <footer className="dialog-actions"><button type="button" className="button button-secondary" disabled={busy} onClick={onClose}>Cancel</button><button className="button button-primary" type="submit" disabled={busy || (!note.trim() && !file)}>{busy ? <><LoaderCircle size={17} className="spin" />Saving original…</> : "Save original"}</button></footer>
     </form>
