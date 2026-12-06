@@ -40,7 +40,15 @@ Set `PIPKEEP_STORAGE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPA
 
 Enable email/password sign-up in the Supabase project. For the class demo's immediate sign-up flow, email confirmation must be disabled; if confirmation is enabled, the form asks the user to confirm their email and then sign in. Sign-out is available in the library header. Signed-out pages redirect to sign-in and library APIs return 401. Vercel requires complete cloud configuration and cannot fall back to the local library.
 
-Screenshots in the cloud library remain unavailable until #28. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
+Cloud screenshots use private Storage after the additional image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
+
+## Cloud screenshots
+
+The shared project already has its records and vector tables. Apply only the new `supabase/migrations/20261204000000_private_sources.sql` migration for image columns, the private `sources` bucket and its policies; it has not been applied yet.
+
+Images upload directly to a scoped Supabase URL, then the server checks ownership, size and image contents before saving. The original stays unchanged. Source links go through the signed-in app; short-lived download URLs stay on the server. Deletion hides the record first and can be retried if file cleanup fails. Interrupted or ambiguous uploads may leave unreferenced private files for later cleanup.
+
+`pnpm test:e2e:auth` includes a valid 6 MB screenshot through direct upload, finalization, byte-for-byte source retrieval, cross-user denial and deletion using the local HTTP fixture. [Storage checks](docs/storage-checks.md) describes the separate SQL checks and the live checks still needed.
 
 ## Demo walkthrough
 
@@ -58,7 +66,7 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 
 | Working and verified | Remaining / unverified |
 |---|---|
-| Persistent note and screenshot capture; immutable source | Hosted Auth/RLS verification and cloud screenshot Storage |
+| Persistent note and screenshot capture; immutable source | Hosted Auth/RLS/Storage and redeploy verification |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
 | Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
@@ -154,7 +162,7 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 
 - `app/api/`: HTTP validation and API routes.
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
-- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Used in cloud mode with the signed-in user’s session; screenshots are not stored there yet.
+- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Used in cloud mode with the signed-in user’s session; private screenshots are validated before a record is saved.
 - `supabase/migrations/`: the Postgres table and its row-level security rules.
 - `lib/auth.ts`: says which owner a request belongs to. Cloud mode verifies the Supabase session; local mode uses the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.

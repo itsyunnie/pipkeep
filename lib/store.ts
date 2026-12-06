@@ -1,3 +1,4 @@
+import type { UploadedImage, UploadRequest, SignedUpload } from "./cloud-storage";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, writeFileSync, renameSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve, basename } from "node:path";
@@ -7,7 +8,7 @@ import { cosine } from "./embeddings";
 import { emptyFields, LOCAL_OWNER, type Recommendation, type Fields, type Candidate } from "./types";
 
 type Stored = Recommendation & { image_file: string | null; mime_type: "image/png" | "image/jpeg" | null; lease: {token:string;expires:number} | null; deleted:boolean };
-export type CaptureInput = { capture_id:string; note?:string; fields?:Fields; image?:{data:Buffer;mimeType:string;filename:string}; is_sample?:boolean };
+export type CaptureInput = { capture_id:string; note?:string; fields?:Fields; image?:{data:Buffer;mimeType:string;filename:string}; is_sample?:boolean; uploaded_image?:UploadedImage };
 type Awaitable<T> = T | Promise<T>;
 // What the API routes need from a library. The local store answers at once; the Supabase store answers over the network.
 export interface Store {
@@ -17,6 +18,8 @@ export interface Store {
   update(id:string,revision:number,input:Fields):Awaitable<Recommendation>;
   delete(id:string):Awaitable<void>;
   source(id:string):Awaitable<{data:Buffer;mimeType:"image/png"|"image/jpeg"}>;
+  prepareUpload?(input:UploadRequest):Promise<SignedUpload>;
+  sourceStream?(id:string):Promise<{body:ReadableStream<Uint8Array>;mimeType:"image/png"|"image/jpeg"}>;
   beginProcess(id:string,revision:number):Awaitable<{record:Recommendation;token:string}>;
   finishProcess(id:string,revision:number,token:string,candidates:Candidate[]):Awaitable<Recommendation>;
   failProcess(id:string,revision:number,token:string,message:string):Awaitable<void>;
@@ -32,7 +35,7 @@ export const LEASE_MS=55000;
 export function prepareCapture(input:CaptureInput):{note:string|null;fields:Fields} {
   captureSchema.parse({capture_id:input.capture_id,note:input.note,fields:input.fields});
   const note=input.note?.trim()||null;
-  if(!note&&!input.image)throw new AppError("SOURCE_REQUIRED","Add a note or a screenshot first.");
+  if(!note&&!input.image&&!input.uploaded_image)throw new AppError("SOURCE_REQUIRED","Add a note or a screenshot first.");
   if(note&&note.length>MAX_NOTE_LENGTH)throw new AppError("NOTE_TOO_LONG","Keep the note under 12,000 characters.");
   const fields=normalizeFields(input.fields||emptyFields());
   if(input.fields&&!fields.item)throw new AppError("ITEM_REQUIRED","Add the place name to save these details.");
@@ -92,6 +95,7 @@ export class LocalStore implements Store {
     const r=this.raw(id);if(!r||r.deleted)throw new AppError("NOT_FOUND","This recommendation could not be found.",404);return this.public(r);
   }
   create(input:CaptureInput):Recommendation {
+    if(input.uploaded_image)throw new AppError("CLOUD_UPLOAD_UNAVAILABLE","Upload the original file directly in local mode.",400);
     const {note,fields}=prepareCapture(input);
     const mime=input.image?validateImage(input.image.data,input.image.mimeType):null;
     return this.transaction(()=>{
