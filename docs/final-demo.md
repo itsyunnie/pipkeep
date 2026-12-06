@@ -31,7 +31,7 @@ Use de-identified, consented examples or visibly labelled fictional demo content
 ## Evidence and claims
 
 - `docs/evidence/` currently contains **local Alpha screenshots using fictional samples**. Replace or clearly label them in the Final deck; they do not show a deployed cloud app.
-- [PR #35](https://github.com/itsyunnie/pipkeep/pull/35) contains historical extraction scores from 40 synthetic development sources. Corrected category labels require fresh runs; the old table is not current acceptance evidence.
+- [PR #35](https://github.com/itsyunnie/pipkeep/pull/35) contains extraction comparisons on 40 synthetic development sources. All three models were rerun with corrected category labels on December 4 ([results](../evals/extraction/results/2026-12-04-dev.md)). These are development results, not held-out acceptance evidence.
 - [PR #37](https://github.com/itsyunnie/pipkeep/pull/37) contains keyword/hybrid development comparisons. The December 4 offline replay has full-response counts **22/33, 13/24 and 13/21**. Those are development results, not the promised held-out evaluation.
 - Use the [acceptance protocol](../evals/acceptance/README.md) and [user study](user-study.md) for final measurements. A missing result stays “not measured”; do not fill a slide with a target as if it were a result.
 - Record actual human reviews separately from AI checks. Keep AI tool contributions and limitations in the report and presentation.

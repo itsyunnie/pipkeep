@@ -13,10 +13,10 @@ node "$pipkeep_sql_dir/check.mjs" "$PWD/supabase/migrations"
 
 The checks execute the migrations and policies in local PostgreSQL as `authenticated`, without superuser or RLS-bypass privileges. Auth users and Storage tables are stand-ins. This checks SQL constraints and policies, not hosted Storage or signed-token behavior.
 
-## Still needed on the shared project
+## Shared-project status and remaining deployment checks
 
-- Apply only `20261204000000_private_sources.sql`; the existing records/vector migrations are already applied.
-- With URL, publishable key and the test-only secret key in untracked `.env.local`, run `pnpm test:supabase`. It creates and removes two disposable users. The application never uses the secret key.
+- Done: `20261204000000_private_sources.sql` is applied, along with the records, vector and extraction allowance migrations. Do not rerun them on the shared project.
+- Done: `pnpm test:supabase` passed on the shared project using two disposable users. The application never uses the test-only secret key.
 - Use two actual browser accounts on the deployed app: save a screenshot, reopen its exact original, confirm the other account's source request is denied, then delete it and check Storage.
 - Save a source, redeploy, and reopen it. Record the URL/date in issue #30.
 

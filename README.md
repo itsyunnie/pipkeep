@@ -40,13 +40,13 @@ Set `PIPKEEP_STORAGE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPA
 
 Enable email/password sign-up in the Supabase project. For the class demo's immediate sign-up flow, email confirmation must be disabled; if confirmation is enabled, the form asks the user to confirm their email and then sign in. Sign-out is available in the library header. Signed-out pages redirect to sign-in and library APIs return 401. Vercel requires complete cloud configuration and cannot fall back to the local library.
 
-Cloud screenshots use private Storage after the additional image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
+Cloud screenshots use private Storage with the image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. The shared-project checks have passed with two disposable accounts; deployed checks remain.
 
-Cloud AI also needs the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration and hosted check are still pending.
+Cloud AI uses the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration is already applied to the shared project; the deployed allowance and redeploy checks remain.
 
 ## Cloud screenshots
 
-The shared project already has its records and vector tables. Apply only the new `supabase/migrations/20261204000000_private_sources.sql` migration for image columns, the private `sources` bucket and its policies; it has not been applied yet.
+The shared project already has all four migrations, including `supabase/migrations/20261204000000_private_sources.sql` for image columns, the private `sources` bucket and its policies. Do not rerun them on the shared project.
 
 Images upload directly to a scoped Supabase URL, then the server checks ownership, size and image contents before saving. The original stays unchanged. Source links go through the signed-in app; short-lived download URLs stay on the server. Deletion hides the record first and can be retried if file cleanup fails. Interrupted or ambiguous uploads may leave unreferenced private files for later cleanup.
 

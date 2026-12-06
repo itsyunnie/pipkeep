@@ -23,7 +23,9 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
   const [dirty, setDirty] = useState(false);
   const readStarted = useRef(false);
   async function save(event: FormEvent) {
-    event.preventDefault(); setBusy("save"); setError(""); setMessage("");
+    event.preventDefault();
+    if (stale) return;
+    setBusy("save"); setError(""); setMessage("");
     try {
       const result = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`, { method: "PATCH", ...jsonBody({ revision: record.revision, fields }) });
       setRecord(result.record); setFields(result.record.fields); onChange(result.record); setMessage("Saved. The original is unchanged."); setDirty(false);
@@ -36,6 +38,7 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
     catch (error) { setError(errorMessage(error)); } finally { setBusy(null); }
   }
   const extract = useCallback(async () => {
+    if (stale) return;
     readStarted.current = true;
     setBusy("extract"); setError(""); setMessage("");
     try {
@@ -43,18 +46,31 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
       setRecord(result.record); setFields(result.record.fields); onChange(result.record);
       setMessage(result.record.status === "ready" ? "Details extracted. Check them against the original." : "Review the suggestions and choose one recommendation to keep.");
     } catch (error) {
+      if (error instanceof RequestError && error.status === 409) {
+        setStale(true); setError(errorMessage(error));
+        return;
+      }
       setError(`${errorMessage(error)} Your original is saved; you can still enter the details yourself.`);
-      // Processing may increment the server revision even when a provider fails.
-      try { const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`); setRecord(latest.record); onChange(latest.record); } catch { /* Preserve the last visible source if refresh also fails. */ }
+      // A failed process can advance the revision, but another tab may have edited the fields.
+      try {
+        const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`);
+        if (latest.record.method !== record.method || FIELD_KEYS.some(key => latest.record.fields[key] !== record.fields[key])) {
+          setStale(true); setError("The saved details changed. Reload them before continuing.");
+          return;
+        }
+        setRecord(latest.record); onChange(latest.record);
+      } catch {
+        setStale(true); setError("Could not load the latest saved details. Reload them before continuing.");
+      }
     } finally { setBusy(null); }
-  }, [record.id, record.revision, onChange]);
+  }, [record, stale, onChange]);
   // Wait for config, but leave the details alone once the user starts organizing.
   // The ref also keeps React's development double-run from sending a capture twice.
   useEffect(() => {
     if (dirty || record.method !== null) readStarted.current = true;
-    if (!readOnOpen || !config?.ai_enabled || busy || readStarted.current) return;
+    if (!readOnOpen || !config?.ai_enabled || busy || stale || readStarted.current) return;
     void extract();
-  }, [readOnOpen, config?.ai_enabled, dirty, record.method, busy, extract]);
+  }, [readOnOpen, config?.ai_enabled, dirty, record.method, busy, stale, extract]);
   async function remove() {
     setBusy("delete"); setError("");
     try { await api<void>(`/api/recommendations/${record.id}`, { method: "DELETE" }); onDelete(record.id); }
@@ -72,7 +88,7 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
       <form className="details-form" onSubmit={save}>
         <div className="details-title"><h3><PencilLine size={18} />Details to remember</h3>{record.status !== "ready" && <span className="review-label">Needs review</span>}</div>
         <p className="details-help">Keep one recommendation per record. Leave anything you don’t know blank.</p>
-        {config?.ai_enabled ? <div className="extraction-controls"><button type="button" className="button button-subtle" disabled={!!busy || dirty || record.method === "manual"} onClick={extract}><Sparkles size={16} />{busy === "extract" ? "Reading the original…" : "Extract from original"}</button><span>{record.method === "manual" ? "Your manual edits are preserved." : dirty ? "Save your edits before continuing." : "Sends this note or screenshot to the AI provider. Review every suggestion."}</span></div> : <p className="manual-mode"><PencilLine size={14} />Manual organization · Add the details below.</p>}
+        {config?.ai_enabled ? <div className="extraction-controls"><button type="button" className="button button-subtle" disabled={!!busy || dirty || stale || record.method === "manual"} onClick={extract}><Sparkles size={16} />{busy === "extract" ? "Reading the original…" : "Extract from original"}</button><span>{stale ? "Reload the latest details before continuing." : record.method === "manual" ? "Your manual edits are preserved." : dirty ? "Save your edits before continuing." : "Sends this note or screenshot to the AI provider. Review every suggestion."}</span></div> : <p className="manual-mode"><PencilLine size={14} />Manual organization · Add the details below.</p>}
         {record.candidates.length > 0 && <div className="candidates"><strong>Choose a recommendation to organize</strong>{record.candidates.map((candidate, index) => <button type="button" className="candidate" key={index} disabled={!!busy} onClick={() => { setFields(candidate.fields); setDirty(true); setMessage("Suggestion selected. Check the fields, then save to confirm."); }}><span>{candidate.fields.item || "Unnamed recommendation"}</span><small>{candidate.positive ? "Recommendation" : "Not clearly positive — review first"}</small><p>{candidate.evidence}</p></button>)}</div>}
         {FIELD_KEYS.map(key => <div className="field" key={key}><label htmlFor={`field-${key}`}>{labels[key]}{key === "item" && <span className="required-label">Required</span>}</label>{key === "reason" ? <textarea id={`field-${key}`} value={fields[key] ?? ""} maxLength={2000} rows={3} disabled={!!busy} placeholder={placeholders[key]} onChange={event => { setFields({ ...fields, [key]: event.target.value || null }); setDirty(true); setMessage(""); }} /> : <input id={`field-${key}`} value={fields[key] ?? ""} maxLength={200} required={key === "item"} disabled={!!busy} placeholder={placeholders[key]} onChange={event => { setFields({ ...fields, [key]: event.target.value || null }); setDirty(true); setMessage(""); }} />}</div>)}
         {error && <div className="error-message" role="alert">{error}{stale && <button type="button" className="text-link" onClick={reload} disabled={!!busy}>Reload latest details (replaces unsaved edits)</button>}</div>}
