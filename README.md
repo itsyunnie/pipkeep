@@ -1,6 +1,8 @@
 # Pipkeep
 
-A local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. This is working local software: captures are saved to SQLite and private source files, not browser mock data.
+Pipkeep started as a local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. Local mode saves captures to SQLite and private source files.
+
+Current deployment (6 December 2026): [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and updates automatically from GitHub. There are 58 passing automated production checks using two disposable synthetic accounts, a separate hosted quota test, and 33 passing checks across an actual production redeploy. The note, screenshot and quota counter survived that redeploy. Claude and Voyage keys are not configured on Vercel yet, so the deployed app currently uses manual organization and keyword search. Production sign-up, live AI checks and [teammate browser acceptance (#30)](https://github.com/itsyunnie/pipkeep/issues/30) remain open.
 
 ## First-time setup on your computer
 
@@ -40,9 +42,9 @@ Set `PIPKEEP_STORAGE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPA
 
 Enable email/password sign-up in the Supabase project. For the class demo's immediate sign-up flow, email confirmation must be disabled; if confirmation is enabled, the form asks the user to confirm their email and then sign in. Sign-out is available in the library header. Signed-out pages redirect to sign-in and library APIs return 401. Vercel requires complete cloud configuration and cannot fall back to the local library.
 
-Cloud screenshots use private Storage with the image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. The shared-project checks have passed with two disposable accounts; deployed checks remain.
+Cloud screenshots use private Storage with the image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. The shared-project checks and automated deployed sign-in/sign-out and isolation checks have passed. The production test accounts were created through the admin API, so app sign-up still needs a separate check.
 
-Cloud AI uses the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration is already applied to the shared project; the deployed allowance and redeploy checks remain.
+Cloud AI uses the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration is already applied to the shared project, and the hosted concurrent-claim and user-isolation test passed. A user-scoped quota counter also survived an actual production redeploy. The deployed extraction flow, including provider calls and the 429 limit response, still needs a live check.
 
 ## Cloud screenshots
 
@@ -50,7 +52,7 @@ The shared project already has all four migrations, including `supabase/migratio
 
 Images upload directly to a scoped Supabase URL, then the server checks ownership, size and image contents before saving. The original stays unchanged. Source links go through the signed-in app; short-lived download URLs stay on the server. Deletion hides the record first and can be retried if file cleanup fails. Interrupted or ambiguous uploads may leave unreferenced private files for later cleanup.
 
-`pnpm test:e2e:auth` includes a valid 6 MB screenshot through direct upload, finalization, byte-for-byte source retrieval, cross-user denial and deletion using the local HTTP fixture. [Storage checks](docs/storage-checks.md) describes the separate SQL checks and the live checks still needed.
+`pnpm test:e2e:auth` includes a valid 6 MB screenshot through direct upload, finalization, byte-for-byte source retrieval, cross-user denial and deletion using the local HTTP fixture. [Storage checks](docs/storage-checks.md) records the separate SQL and production results, plus the remaining browser checks.
 
 ## Demo walkthrough
 
@@ -64,7 +66,9 @@ The library includes unorganized captures; **To organize** filters them. Organiz
 
 Search supports eight common singular/plural noun pairs, such as `croissant`/`croissants`; other words keep exact spelling. Category filters group case/accent variants, and queries containing only ignored words ask for a more specific name, dish or location.
 
-## Actual Alpha scope
+## Historical Alpha scope
+
+This table records the Alpha checkpoint. The current cloud status is above.
 
 | Working and verified | Remaining / unverified |
 |---|---|
@@ -77,7 +81,7 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 
 The full-project Technical Specification is the long-term target. Deliberate Alpha differences: Node SQLite/private local files instead of Supabase, manual organization plus keyword search until model credentials are configured, and plain CSS tokens instead of Tailwind. These are tracked scope changes, not claims that the full specification is implemented.
 
-The [deployment checklist](docs/deployment.md) covers Vercel setup and the remaining cloud checks before publishing the Final app.
+The [deployment checklist](docs/deployment.md) records Vercel setup and the remaining Final checks.
 
 ## Optional model connection
 
@@ -182,7 +186,7 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 
 Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) (viewable by link); open tasks also have a GitHub issue with the same PIP number. We use branches and pull requests for changes. Yiyun owns UX and core application development; Yuxuan owns search, extraction, QA and evaluation; cloud integration and final delivery are shared. The [Alpha report](https://docs.google.com/document/d/1DBdNObAFeAcomh9vI1TVEsRs6xfwpIG2dFaJMwo3PuQ/edit) includes the demo screenshots and backlog snapshot.
 
-Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; hosted checks, held-out results and participant observations still need to be collected.
+Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; the remaining live AI checks, held-out results and participant observations still need to be collected.
 
 ## API notes
 

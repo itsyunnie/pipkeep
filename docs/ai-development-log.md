@@ -184,8 +184,18 @@ Frozen installation, typecheck and the production build passed with Node 24.22.1
 
 Yiyun asked Codex to finish the available Final preparation and list the work that still needs either teammate. Codex checked the latest course instructions, current PRs and evaluation artifacts, then prepared a seven-minute demo runbook, a five-user study protocol and blank acceptance recording sheets. The protocols keep development results separate from held-out results and include full-value review of extracted reasons. No participant sessions, hosted checks or new model calls were performed for these materials.
 
+## 6 December 2026 — Final evaluation scope (Codex)
+
+Yiyun asked Codex to act on the plan to collect real examples during the five-user study and reduce the Final evaluation size. Codex added a dated plan for ten new real sources and twenty queries, a blank source manifest and the agreed 7–8 December recruitment window. The original specification targets remain visible, and the smaller study does not count as meeting them. No participants, sources, labels or results were invented; recruitment, consent, human labelling and the actual runs remain to do.
+
 ## 6 December 2026 — extraction recovery (Codex)
 
 Yiyun asked Codex to fix a review finding: after extraction failed, the dialog could adopt a newer revision while keeping old fields and overwrite another tab's edits. Conflicts and failed refreshes now require an explicit reload. Ordinary provider failures still allow manual organization when the saved fields have not changed.
 
 Typecheck and eight focused browser scenarios pass, including two-tab edits, failed reloads, manual recovery and delayed configuration. CRUD uses the real local store; model responses are stubbed. The first run exposed a broad alert locator and development compilation delays. The locator was scoped to the dialog, and the same timeout settings passed after warming the local routes.
+
+## 6 December 2026 — production checks (Codex)
+
+Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; production sign-up, live model calls and both teammates’ browser acceptance in #30 remain open.
+
+A later actual production redeploy at `3059e9e` passed 33 separate checks: the note ID/revision/fields, screenshot ID and original bytes, and user-scoped quota date/count stayed unchanged. Deletion, sign-out and cleanup passed afterwards. This used the quota RPC and no provider calls; the deployed extraction allowance/429 flow remains to be checked.

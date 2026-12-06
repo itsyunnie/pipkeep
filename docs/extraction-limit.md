@@ -12,7 +12,7 @@ The process route allows 120 seconds, with separate 15-second source, 5-second q
 
 ## Setup and checks
 
-Apply `supabase/migrations/20261204010000_extraction_usage.sql` once, separately from the image migration. It has not been applied to the shared project yet. Keep the same allowance setting for Preview and Production when they share Supabase; their accounts then share the daily counters.
+As of 6 December, `supabase/migrations/20261204010000_extraction_usage.sql` is already applied to the shared project; do not rerun it. One hosted concurrency test passed: 12 claims at a limit of 3 allowed 3 and denied 9, with separate user allowances and direct counter writes denied. Keep the same allowance setting for Preview and Production when they share Supabase; their accounts then share the daily counters.
 
 Focused automated tests:
 
@@ -31,7 +31,7 @@ node "$pipkeep_quota_dir/check.mjs" "$PWD/supabase/migrations"
 
 The SQL checks cover the cap, separate users, direct-write denial, unsigned calls, previous-day counters and reopening a persistent database. Supabase Auth uses stand-ins, and PGlite queues requests on one connection; this does not replace a hosted multi-connection check.
 
-After project access is available, add `PIPKEEP_LIVE_USAGE_TESTS=1` to untracked `.env.local` alongside the existing hosted-test credentials, then run:
+For an explicit rerun, add `PIPKEEP_LIVE_USAGE_TESTS=1` to untracked `.env.local` alongside the existing hosted-test credentials, then run:
 
 ```sh
 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/supabase-usage.test.ts
@@ -39,4 +39,4 @@ node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/supabase-usa
 
 This opt-in test creates two disposable users, sends concurrent quota claims through separate HTTP clients, checks isolation and prevents direct counter resets, then deletes the users. It makes no model calls. Remove the opt-in setting afterwards; if the run is interrupted, remove only the test users whose emails start with `pipkeep-usage-`.
 
-After integration and migration, use disposable accounts in a controlled preview with the allowance set to 2: the first two extractions should reach the provider and the third should return 429, including after a redeploy. Another user's allowance should remain separate. Confirm that blocked records still open and accept manual details. Hosted verification and teammate review are pending; no real model calls were made for this change.
+After integration and migration, use disposable accounts in a controlled preview with the allowance set to 2: the first two extractions should reach the provider and the third should return 429, including after a redeploy. Another user's allowance should remain separate. Confirm that blocked records still open and accept manual details. On 6 December, a separate production redeploy check preserved the signed-in user’s quota date and count of 1, using the quota RPC without model calls. The deployed extraction endpoint, provider-reaching allowance and 429 response still need a live check. Yuxuan approved and merged #41; the hosted quota test made no model calls.

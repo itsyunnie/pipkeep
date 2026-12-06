@@ -16,6 +16,14 @@ Read this short explanation before collecting consent:
 
 Record the answer. Ask separately before recording a screen or quoting someone. Declining consent means no session data is collected. Agree when study records will be removed and honor that choice; retain only de-identified, consented observations in the report.
 
+## Collecting real examples during the same visits
+
+For Final, Yiyun will coordinate the five sessions and ask whether each participant can optionally contribute one or two recommendation screenshots they have permission to share. This collection supports [#9](https://github.com/itsyunnie/pipkeep/issues/9) and the [smaller Final evaluation](../evals/acceptance/README.md#final-scope-adjustment--6-december-2026). Use a separate, untimed step before or after the study. Declining a screenshot does not prevent participation.
+
+Remove unrelated messages and identifying details before collection, explain the Supabase/Claude/Voyage processing, and record consent in the private [source manifest](../evals/acceptance/source-manifest-template.csv). Keep the original private and use anonymous IDs in shared results. Reserved evaluation screenshots must not be uploaded for practice or timed tasks before the labels and run settings are frozen. Continue using the same three capture fixtures and balanced query sets below for everyone; personal screenshots and familiarity with their content would make timing comparisons uneven.
+
+Before testing, prepare and verify two controlled environments at the **same commit**, with the same library and extracted text: one without a Voyage key for keyword search, and one with Voyage enabled for hybrid search. The UI is not a mode switch. Record the actual response mode on each trial and check both environments before inviting participants to start. This setup has not yet been verified; if the hybrid condition is unavailable, record an incomplete comparison rather than relabelling keyword trials.
+
 ## Tasks and timing
 
 **Capture: three tasks per user, 15 total.** Start the timer when the participant opens **Add recommendation**. Stop when the UI acknowledges that the original was saved, before waiting for AI organization. Record seconds, save success, retries, assistance and later field corrections. Reopen the source to verify it was saved; record that verification separately from elapsed capture time. Keep the timer running through a retry and keep failed attempts in the results.
@@ -50,3 +58,17 @@ Report:
 - conditions: commit, URL, date, devices, model settings, order assignment and consent/data handling.
 
 The numbers must come from participants. Automated browser tests and teammate smoke tests are useful separate evidence, but they do not replace this five-user study.
+
+## Proposed schedule before Demo Day
+
+Yiyun confirmed the **7–8 December** recruitment window. Times below are in **Pacific time**; individual appointments still need confirmation. Allow about 25–30 minutes per person plus preparation time.
+
+| Date | Work and owner |
+|---|---|
+| 6 December | Yiyun: configure dedicated model keys and finish the deployed smoke checks with Yuxuan. Both: confirm the revised evaluation plan. |
+| 7–8 December | Yiyun: arrange five sessions and optional screenshot collection. Both: verify the two study conditions first. Yuxuan: prepare labels and record observations; both review labels. |
+| 8 December, 6 PM | Collection cutoff. Record actual counts and freeze the labelled evaluation set; run it that evening or 9 December morning. |
+| 9 December | Yuxuan: adjudicate and summarize evaluation/user results. Both: update report/slides, rehearse a seven-minute talk and save a backup demo. |
+| 10 December | Both: check links, access and the demo version; present 7–10 PM and submit the code, deployed app and report by 11:59 PM. |
+
+If five participants cannot be scheduled by the cutoff, keep the missing slots incomplete and report the actual number. Do not replace participant observations with teammate or automated checks.
