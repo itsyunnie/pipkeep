@@ -149,3 +149,11 @@ Checks: typecheck, 168 unit tests, 10 browser tests and production build passed.
 ## 4 December: search data notice
 
 Codex added a short notice beside search explaining that Voyage receives searchable notes, saved details and queries when search by meaning is enabled. It remains visible after keyword fallback, since text may already have been sent. The notice is connected to the input for screen readers. Typecheck and the existing response-mode browser scenario passed, including the notice at 390px without horizontal overflow. No model calls or ranking changes were made.
+
+## 4 December 2026 — email/password sign-in (Codex)
+
+Yiyun asked Codex to finish the work that could be done before deployment and send the login/storage changes to Yuxuan for review. Sign-up, sign-in and sign-out now use Supabase Auth with HttpOnly cookies. The server verifies the user before each library API request and creates a Postgres client carrying that user's session. Local SQLite mode stays available; Vercel refuses local mode and missing cloud configuration.
+
+Independent review also caught a proxy branch that treated a temporary Auth outage as a missing session; network errors, 429 and 5xx now return 503 consistently. The first browser run found that Next's proxy uses an internal request URL. The origin check rejected valid form submissions until it used the original Host header. Later failures were test assumptions about quoted note text and a PKCE cookie; those assertions were corrected.
+
+Typecheck, 140 unit tests, 9 existing local browser scenarios, 4 new auth browser scenarios and the production build pass. The new browser tests use the real Supabase SDK against a loopback HTTP fixture: they cover desktop/390px login, logout, confirmation, token refresh, forged-cookie rejection and two-user API access. They are not live Supabase or RLS results. The 25 hosted-store tests remain skipped without project credentials; unit line coverage is 83.94% and excludes the browser tests. No hosted configuration or database migration was changed.

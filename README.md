@@ -30,9 +30,17 @@ pnpm build
 pnpm start
 ```
 
-Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The app intentionally listens only on 127.0.0.1 and does not implement production login or multi-user authorization. Do not expose this Alpha through a public tunnel or deploy its local database to an ephemeral host.
+Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The local server listens only on 127.0.0.1. Local mode has no sign-in; do not expose that mode through a public tunnel or deploy its SQLite files to an ephemeral host. Cloud sign-in is configured separately below.
 
 If a command is not found, reopen the terminal after installing its prerequisite. On Windows, if PowerShell blocks an npm/pnpm `.ps1` launcher, use `npm.cmd` / `pnpm.cmd` instead. If port 3000 is occupied, stop your previous Pipkeep terminal with Ctrl-C before restarting. Install Google Chrome only if you want to run the automated browser tests below; it is not required to browse the app.
+
+## Cloud sign-in
+
+Set `PIPKEEP_STORAGE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then restart. Use the project's publishable key; application requests never use `SUPABASE_SECRET_KEY`. Our recommendations table is already created. The app signs in with email/password, verifies the session on every library API request, and uses that user's session for Postgres row-level security. Local mode keeps the existing SQLite library separate.
+
+Enable email/password sign-up in the Supabase project. For the class demo's immediate sign-up flow, email confirmation must be disabled; if confirmation is enabled, the form asks the user to confirm their email and then sign in. Sign-out is available in the library header. Signed-out pages redirect to sign-in and library APIs return 401. Vercel requires complete cloud configuration and cannot fall back to the local library.
+
+Screenshots in the cloud library remain unavailable until #28. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
 
 ## Demo walkthrough
 
@@ -50,7 +58,7 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 
 | Working and verified | Remaining / unverified |
 |---|---|
-| Persistent note and screenshot capture; immutable source | Supabase Auth, user isolation/RLS and cloud Storage |
+| Persistent note and screenshot capture; immutable source | Hosted Auth/RLS verification and cloud screenshot Storage |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
 | Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
@@ -75,7 +83,7 @@ pnpm build
 pnpm eval:search
 ```
 
-`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the tables from `supabase/migrations/` (paste each file into the project's SQL Editor, in order, and run it). It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
+`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the tables from `supabase/migrations/`. Our shared project already has them; when setting up a fresh project, paste each file into its SQL Editor, in order, and run it. It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
 
 Typecheck, unit coverage, browser tests and build also run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
@@ -146,9 +154,9 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 
 - `app/api/`: HTTP validation and API routes.
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
-- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Not used by the app until sign-in lands; screenshots are not stored there yet.
+- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Used in cloud mode with the signed-in user’s session; screenshots are not stored there yet.
 - `supabase/migrations/`: the Postgres table and its row-level security rules.
-- `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
+- `lib/auth.ts`: says which owner a request belongs to. Cloud mode verifies the Supabase session; local mode uses the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/embeddings.ts`: the Voyage AI client that turns text into vectors, and the text that stands for each record.
 - `lib/hybrid-search.ts`: combines the keyword ranking with similarity by meaning and decides close / partial / no match. Falls back to keyword search without a key or when the provider fails.

@@ -7,13 +7,14 @@ import { normalize, queryTerms } from "@/lib/search";
 import { api, errorMessage, jsonBody } from "./api";
 import { CaptureDialog } from "./CaptureDialog";
 import { RecordCard } from "./RecordCard";
+import { SignOutButton } from "./SignOutButton";
 import { RecordDialog } from "./RecordDialog";
 
 function Pipmark() {
   return <svg className="pipmark" viewBox="0 0 40 44" fill="none" aria-hidden="true"><path d="M8 7a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v33L20 32 8 40V7Z" fill="currentColor" /><path d="M15 12h10M15 18h6" stroke="white" strokeWidth="2.5" strokeLinecap="round" /><circle cx="28" cy="29" r="8" fill="#DCE8BC" /><path d="m25 29 2 2 4-4" stroke="#42522C" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-export function PipkeepApp() {
+export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
   const [items, setItems] = useState<Recommendation[]>([]);
   const [config, setConfig] = useState<AppConfig | null>(null);
   const [loading, setLoading] = useState(true);
@@ -80,10 +81,10 @@ export function PipkeepApp() {
       <p className="brand-description">Good places.<br />People you trust.</p>
       <nav aria-label="Main navigation" className="main-nav"><button type="button" className={view === "library" ? "nav-item active" : "nav-item"} aria-current={view === "library" ? "page" : undefined} onClick={() => changeView("library")}><Bookmark size={19} />Your library<span className="nav-count">{items.length}</span></button><button type="button" className={view === "inbox" ? "nav-item active" : "nav-item"} aria-current={view === "inbox" ? "page" : undefined} onClick={() => changeView("inbox")}><Inbox size={19} />To organize{inboxCount > 0 && <span className="nav-count">{inboxCount}</span>}</button></nav>
       <div className="sidebar-note"><div className="little-book" aria-hidden="true"><Bookmark size={28} /></div><p>“What was that place<br />you told me about?”</p><span>Keep the answer here.</span></div>
-      <div className="local-status"><ShieldCheck size={17} /><div><strong>Saved on this computer</strong><span>Local alpha · no account needed</span></div></div>
+      <div className="local-status"><ShieldCheck size={17} /><div><strong>{cloud ? "Saved to your account" : "Saved on this computer"}</strong><span>{cloud ? "Your private library" : "Local alpha · no account needed"}</span></div></div>
     </aside>
     <div className="main-shell">
-      <header className="topbar"><div className="breadcrumb"><FolderHeart size={17} /><span>My collection</span><ChevronRight size={14} /><span>{view === "inbox" ? "To organize" : "Library"}</span></div><span className="alpha-badge">Local alpha</span></header>
+      <header className="topbar"><div className="breadcrumb"><FolderHeart size={17} /><span>My collection</span><ChevronRight size={14} /><span>{view === "inbox" ? "To organize" : "Library"}</span></div>{cloud ? <SignOutButton /> : <span className="alpha-badge">Local alpha</span>}</header>
       <main id="main-content" className="main-content">
         <div className="page-heading"><div><h1>{view === "inbox" ? "A few details to keep." : "Your little book of good places."}</h1><p>{view === "inbox" ? "The originals are safe. Add what you know, whenever you’re ready." : "Recommendations from your people, with the original story attached."}</p></div><button className="button button-primary add-button" type="button" onClick={() => setCaptureOpen(true)}><Plus size={18} />Add recommendation</button></div>
         <form className="search-bar" onSubmit={search} role="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="library-search">Search recommendations</label><input ref={searchInput} id="library-search" name="query" value={query} onChange={event => setQuery(event.target.value)} placeholder="A place, a person, something you remember…" maxLength={500} aria-describedby={showSearchDisclosure ? "search-data-notice" : undefined} />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}<button type="submit" className="search-button" disabled={searching}>{searching ? <LoaderCircle size={18} className="spin" /> : "Search"}</button></form>
