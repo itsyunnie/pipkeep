@@ -173,3 +173,13 @@ Before enabling public model access, Codex added a per-account daily allowance s
 Typecheck, 180 unit tests and the production build pass; 27 hosted checks are skipped. The new allowance helper has full line/branch coverage, and 22 local PostgreSQL checks cover counter persistence, the cap and access rules. An opt-in hosted test is ready to check concurrent HTTP clients after project access is available. No hosted migration or real model call was made.
 
 The first route test sent extra fields that the existing strict schema correctly rejected; the normal request and the rejection case are now tested separately. Initial browser runs hit development compilation timeouts while the host was busy. All nine local scenarios passed across the run and one unchanged-timeout retry; all five Auth/Storage scenarios passed both a production-build control and the standard development fixture rerun. Hosted behavior and human review remain pending.
+
+## 4 December 2026 — deployment preparation (Codex)
+
+Yiyun asked us to continue Vercel setup while waiting for the Supabase invitation. Codex pinned the Node engine to 24.x, corrected the public-repository setup text and added a deployment checklist. The open-ended engine range could otherwise select a newer Node major on Vercel. Cloud PR integration, teammate review and hosted checks are still pending.
+
+Frozen installation, typecheck and the production build passed with Node 24.22.1 and pnpm 11.25.0; the lockfile is unchanged. The initial offline install could not find a cached package, so the normal frozen install was used. This change does not deploy the app or verify the shared Supabase project.
+
+## 4 December 2026: Final demo preparation
+
+Yiyun asked Codex to finish the available Final preparation and list the work that still needs either teammate. Codex checked the latest course instructions, current PRs and evaluation artifacts, then prepared a seven-minute demo runbook, a five-user study protocol and blank acceptance recording sheets. The protocols keep development results separate from held-out results and include full-value review of extracted reasons. No participant sessions, hosted checks or new model calls were performed for these materials.

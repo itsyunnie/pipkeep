@@ -1,0 +1,2 @@
+participant_id,consent_confirmed,session_date,app_url,code_commit,device,task_type,task_id,query_set,planned_mode,mode_order,source_or_query_id,expected_record_ids,started_at,finished_at,elapsed_seconds,original_reopened,success,selected_record_id,query_edits,field_corrections,assistance,actual_response_mode,provider_failure,reuse_intent,notes
+,,,,,,,,,,,,,,,,,,,,,,,,,
