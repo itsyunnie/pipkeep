@@ -227,6 +227,32 @@ for (const editing of ["none", "draft", "saved"] as const) {
     await page.getByRole("button",{name:"Delete permanently"}).click();
   });
 }
+test("an extraction conflict leaves the form stale, so it cannot save over details saved elsewhere",async({page,request})=>{
+  await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
+  // The record changed in another tab, so the extraction request is refused as out of date.
+  await page.route("**/api/recommendations/*/process",route=>route.fulfill({status:409,json:{error:{code:"STALE_REVISION",message:"This recommendation changed. Reopen it and try again.",retryable:true}}}));
+  const note="Maya: Try Conflict Corner Noodles in Palo Alto for the broth.";
+  const saved=(await (await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note}})).json()).record;
+  await page.goto("/");
+  await page.locator(".record-card",{hasText:note}).click();
+  await expect(page.getByRole("button",{name:"Extract from original"})).toBeEnabled();
+  const elsewhere={item:"Conflict Corner Noodles",recommender:"Maya",location:"Palo Alto",category:"Restaurant",reason:"The broth"};
+  expect((await request.patch(`/api/recommendations/${saved.id}`,{data:{revision:saved.revision,fields:elsewhere}})).status()).toBe(200);
+  await page.getByRole("button",{name:"Extract from original"}).click();
+  const reload=page.getByRole("button",{name:/Reload latest details/});
+  await expect(reload).toBeVisible();
+  // Typing a name must not make the outdated form saveable.
+  await page.getByLabel("Place or recommendation").fill("Typed in the outdated form");
+  await expect(page.getByRole("button",{name:"Save details",exact:true})).toBeDisabled();
+  expect((await (await request.get(`/api/recommendations/${saved.id}`)).json()).record.fields).toEqual(elsewhere);
+  await reload.click();
+  await expect(page.getByLabel("Place or recommendation")).toHaveValue("Conflict Corner Noodles");
+  await expect(page.getByLabel("Recommended by",{exact:true})).toHaveValue("Maya");
+  await expect(page.getByRole("button",{name:"Save details",exact:true})).toBeEnabled();
+  await page.getByRole("button",{name:"Delete recommendation"}).click();
+  await page.getByRole("button",{name:"Delete permanently"}).click();
+});
+
 test("search feedback follows the response mode and clears after a hybrid search",async({page,request})=>{
   const created=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:"Leo: quiet coffee tables",fields:{...emptyFields(),item:"Quiet Cafe"}}});
   const {record}=await created.json();

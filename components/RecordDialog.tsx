@@ -43,11 +43,18 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
       setRecord(result.record); setFields(result.record.fields); onChange(result.record);
       setMessage(result.record.status === "ready" ? "Details extracted. Check them against the original." : "Review the suggestions and choose one recommendation to keep.");
     } catch (error) {
+      // A conflict means the record changed somewhere else. The form keeps the revision it was loaded with,
+      // so it cannot save over those changes until the user reloads them.
+      if (error instanceof RequestError && error.status === 409) { setError(errorMessage(error)); setStale(true); return; }
       setError(`${errorMessage(error)} Your original is saved; you can still enter the details yourself.`);
-      // Processing may increment the server revision even when a provider fails.
-      try { const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`); setRecord(latest.record); onChange(latest.record); } catch { /* Preserve the last visible source if refresh also fails. */ }
+      // A failed provider call moves the server revision on without touching the details, so only then is the revision refreshed.
+      try {
+        const latest = await api<{ record: Recommendation }>(`/api/recommendations/${record.id}`);
+        if (FIELD_KEYS.every(key => latest.record.fields[key] === record.fields[key])) { setRecord(latest.record); onChange(latest.record); }
+        else setStale(true);
+      } catch { /* Preserve the last visible source if refresh also fails. */ }
     } finally { setBusy(null); }
-  }, [record.id, record.revision, onChange]);
+  }, [record.id, record.revision, record.fields, onChange]);
   // Wait for config, but leave the details alone once the user starts organizing.
   // The ref also keeps React's development double-run from sending a capture twice.
   useEffect(() => {
