@@ -11,7 +11,9 @@ Status on 6 December 2026: [pipkeep.vercel.app](https://pipkeep.vercel.app) was 
 
 The production smoke run passed 58 automated checks: app sign-in/sign-out, note CRUD, source preservation, two-account API/RLS isolation, and direct upload, retrieval and deletion of a 6.49 MB synthetic PNG. Its two temporary accounts were created through the admin API and removed afterwards, along with their data and uploaded file. One separate hosted quota test passed for concurrent claims and user isolation. See the [production check record](https://github.com/itsyunnie/pipkeep/issues/29#issuecomment-7465979417).
 
-Still open: app sign-up, human browser acceptance in #30, provider keys and live AI checks, and persistence across an actual redeployment. The quota test did not exercise the deployed extraction endpoint or redeployment.
+A later production redeploy at the same commit passed 33 separate checks. The note kept its ID, revision and fields; a 6.49 MB screenshot kept its ID and exact original bytes; the signed-in user's quota date and count of 1 remained unchanged. Deletion, sign-out and test-data cleanup passed afterwards. See the [redeploy check (#28)](https://github.com/itsyunnie/pipkeep/issues/28#issuecomment-7466346951).
+
+Still open: production sign-up, human browser acceptance in #30, provider keys and live AI checks. The redeploy check used the quota RPC and made no provider calls; the deployed extraction endpoint and its 429 response remain unverified.
 
 ## Vercel settings
 
@@ -55,4 +57,4 @@ Do not add `SUPABASE_SECRET_KEY` to the deployment; it is only used locally for 
 3. With provider keys configured, check automatic extraction and semantic search on synthetic inputs. Unknown details should stay blank and unsupported query details should retain their warning. A failed model request must leave the saved source available for manual organization.
 4. Save a source, redeploy, then reopen its unchanged original. Delete it and confirm the record and stored image are removed. Sign out and confirm the session no longer opens the library.
 5. Automatic `main` deployment and Ready previews for #45/#46 were checked on 6 December. Keep the actual URLs, commit, date and outcomes in #29/#30 when the next changes deploy.
-6. In a controlled preview, verify that the extraction allowance survives redeployment and is separate for two accounts. Keep the same allowance across environments sharing this database. The limit applies to extraction, not to total provider spending or semantic-search calls.
+6. In a controlled preview, verify the deployed extraction endpoint reaches the provider up to its allowance and returns 429 afterwards, including after redeployment, with separate allowances for two accounts. The quota RPC counter itself already passed the production persistence check. Keep the same allowance across environments sharing this database. The limit applies to extraction, not to total provider spending or semantic-search calls.

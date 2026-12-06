@@ -196,4 +196,6 @@ Typecheck and eight focused browser scenarios pass, including two-tab edits, fai
 
 ## 6 December 2026 — production checks (Codex)
 
-Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; app sign-up, live model calls, redeploy persistence and both teammates’ browser acceptance in #30 remain open.
+Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; production sign-up, live model calls and both teammates’ browser acceptance in #30 remain open.
+
+A later actual production redeploy at `3059e9e` passed 33 separate checks: the note ID/revision/fields, screenshot ID and original bytes, and user-scoped quota date/count stayed unchanged. Deletion, sign-out and cleanup passed afterwards. This used the quota RPC and no provider calls; the deployed extraction allowance/429 flow remains to be checked.
