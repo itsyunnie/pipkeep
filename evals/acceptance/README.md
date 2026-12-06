@@ -40,7 +40,7 @@ Report both systems' counts on the same queries. Also report top-1, full-respons
 
 ## What the current evidence means
 
-- [PR #35](https://github.com/itsyunnie/pipkeep/pull/35): 40 synthetic development sources and historical model comparisons. Categories were relabelled on 4 December; old raw responses are missing, so fresh corrected runs are needed.
+- [PR #35](https://github.com/itsyunnie/pipkeep/pull/35): 40 synthetic development sources and historical model comparisons. Categories were relabelled on 4 December and all three models were rerun on the corrected labels the same day, with full responses kept (`evals/extraction/results/2026-12-04-dev.md`). The November runs kept no responses and are historical.
 - [PR #37](https://github.com/itsyunnie/pipkeep/pull/37): 20 synthetic records with three development query batches. The December 4 saved-vector replay gives hybrid full-response counts 22/33, 13/24 and 13/21; these are not held-out acceptance results.
 - Unit tests, local HTTP fixtures and local PostgreSQL checks verify useful behavior. They do not establish hosted Auth/Storage isolation, model quality or real-user usability.
 

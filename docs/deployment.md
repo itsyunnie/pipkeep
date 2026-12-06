@@ -1,14 +1,13 @@
 # Pipkeep deployment
 
-Status on 4 December 2026: the repository is public, but `main` still runs the local Alpha. Its APIs reject public hosts and its data lives on one machine. Vercel setup can be prepared now; the working cloud app is not deployed or verified yet. Track deployment in [#29](https://github.com/itsyunnie/pipkeep/issues/29) and live checks in [#30](https://github.com/itsyunnie/pipkeep/issues/30).
+Status on 6 December 2026: the repository is public and `main` contains the cloud app: sign-in, the Postgres library, private screenshots, the daily extraction allowance, Claude extraction and search by meaning (#34 to #39 and #41 are merged). It runs as the local Alpha unless `PIPKEEP_STORAGE=supabase` is set. The cloud flow has been run locally against the shared Supabase project with two throwaway accounts; it is not deployed or verified on Vercel yet. Track deployment in [#29](https://github.com/itsyunnie/pipkeep/issues/29) and live checks in [#30](https://github.com/itsyunnie/pipkeep/issues/30).
 
 ## Before deploying the app
 
-- Resolve and merge #34, #35 and #36 in order, rerunning checks after each conflict resolution. #33 is already merged.
-- #37 (semantic search) and #38 (login) both depend on #36; #39 (private screenshots) depends on #38. Integrate them and rerun the combined checks. Yuxuan's review of #38 and #39 is still pending.
+- Done: #33 to #39 and #41 are merged, with the combined checks passing on `main`.
 - Accept the invitation to the team's existing Supabase organization. Do not create another project or rerun the existing records/vector migrations.
-- After #39 is reviewed, apply `supabase/migrations/20261204000000_private_sources.sql`. It adds the image columns, private `sources` bucket and Storage policies. After the extraction-limit change is reviewed, also apply `20261204010000_extraction_usage.sql`. These are new migrations; do not rerun the existing records/vector migrations.
-- Confirm email/password sign-up is enabled and test the project's email-confirmation flow. The app asks users to confirm their email before signing in when confirmation is enabled.
+- Done: all four files in `supabase/migrations/` are applied to the shared project, and `pnpm test:supabase` passes there. Do not rerun them.
+- Done: "Confirm email" is turned off in the shared project. Supabase's built-in mail only delivers to addresses in the project's team, at 2 emails an hour, so outside users could not have confirmed. A new account can sign in straight away; the email address is not verified.
 
 ## Vercel settings
 

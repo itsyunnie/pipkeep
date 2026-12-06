@@ -30,9 +30,27 @@ pnpm build
 pnpm start
 ```
 
-Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The app intentionally listens only on 127.0.0.1 and does not implement production login or multi-user authorization. Do not expose this Alpha through a public tunnel or deploy its local database to an ephemeral host.
+Stop the dev server before starting production on the same port. Ctrl-C stops either server. Your `.data/` records and source files remain on disk. The local server listens only on 127.0.0.1. Local mode has no sign-in; do not expose that mode through a public tunnel or deploy its SQLite files to an ephemeral host. Cloud sign-in is configured separately below.
 
 If a command is not found, reopen the terminal after installing its prerequisite. On Windows, if PowerShell blocks an npm/pnpm `.ps1` launcher, use `npm.cmd` / `pnpm.cmd` instead. If port 3000 is occupied, stop your previous Pipkeep terminal with Ctrl-C before restarting. Install Google Chrome only if you want to run the automated browser tests below; it is not required to browse the app.
+
+## Cloud sign-in
+
+Set `PIPKEEP_STORAGE=supabase`, `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `.env.local`, then restart. Use the project's publishable key; application requests never use `SUPABASE_SECRET_KEY`. Our recommendations table is already created. The app signs in with email/password, verifies the session on every library API request, and uses that user's session for Postgres row-level security. Local mode keeps the existing SQLite library separate.
+
+Enable email/password sign-up in the Supabase project. For the class demo's immediate sign-up flow, email confirmation must be disabled; if confirmation is enabled, the form asks the user to confirm their email and then sign in. Sign-out is available in the library header. Signed-out pages redirect to sign-in and library APIs return 401. Vercel requires complete cloud configuration and cannot fall back to the local library.
+
+Cloud screenshots use private Storage after the additional image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
+
+Cloud AI also needs the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration and hosted check are still pending.
+
+## Cloud screenshots
+
+The shared project already has its records and vector tables. Apply only the new `supabase/migrations/20261204000000_private_sources.sql` migration for image columns, the private `sources` bucket and its policies; it has not been applied yet.
+
+Images upload directly to a scoped Supabase URL, then the server checks ownership, size and image contents before saving. The original stays unchanged. Source links go through the signed-in app; short-lived download URLs stay on the server. Deletion hides the record first and can be retried if file cleanup fails. Interrupted or ambiguous uploads may leave unreferenced private files for later cleanup.
+
+`pnpm test:e2e:auth` includes a valid 6 MB screenshot through direct upload, finalization, byte-for-byte source retrieval, cross-user denial and deletion using the local HTTP fixture. [Storage checks](docs/storage-checks.md) describes the separate SQL checks and the live checks still needed.
 
 ## Demo walkthrough
 
@@ -50,7 +68,7 @@ Search supports eight common singular/plural noun pairs, such as `croissant`/`cr
 
 | Working and verified | Remaining / unverified |
 |---|---|
-| Persistent note and screenshot capture; immutable source | Supabase Auth, user isolation/RLS and cloud Storage |
+| Persistent note and screenshot capture; immutable source | Hosted Auth/RLS/Storage and redeploy verification |
 | Manual field confirmation/editing, browse, category filter, deletion | Vector embeddings, semantic ranking and query parsing |
 | Source-backed keyword close/partial/no-result search | Model comparison and held-out extraction quality |
 | Idempotent capture, revision conflicts, processing lease safety | Full 60-source/60-query evaluation and 5-user study |
@@ -63,7 +81,7 @@ The [deployment checklist](docs/deployment.md) covers Vercel setup and the remai
 
 ## Optional model connection
 
-Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
+Copy `.env.example` to `.env.local` locally, set `ANTHROPIC_API_KEY` without posting it to chat or committing it, then restart. `ANTHROPIC_MODEL` defaults to `claude-opus-5-5`. The Technical Specification named an OpenAI model; we use Claude with Yuxuan’s API credit (issue #24). With a key, a new capture is read automatically as soon as it is saved, and the result is shown next to the original for review. No key means the UI offers manual organization and the process endpoint returns an explicit unavailable error while preserving the source.
 
 The optional adapter uses the Anthropic SDK's structured outputs, nullable fields, low reasoning effort, no tools, source-as-untrusted-data instructions, a 45-second timeout and no automatic retries. Multiple/negative/ambiguous candidates require explicit review. Manual edits cannot be overwritten by another extraction. Oversized images are resized or compressed only for the model request; the saved original stays unchanged. The three synthetic screenshot calls in PR #33 are an initial integration check; real screenshots and held-out evaluation remain separate tasks.
 
@@ -77,20 +95,83 @@ pnpm build
 pnpm eval:search
 ```
 
+`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the tables from `supabase/migrations/`. Our shared project already has them; when setting up a fresh project, paste each file into its SQL Editor, in order, and run it. It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
+
 Typecheck, unit coverage, browser tests and build also run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
+
+## Search
+
+Without a Voyage key, search matches the words of the query against saved details and notes. With `VOYAGE_API_KEY` set, it also compares by meaning, so "that Italian place in NYC" finds a note that only says "handmade pasta" and "New York". Each record's vector is made once and remade only when its text changes; a search sends the query, and any records that still need a vector, to Voyage. If Voyage fails or is rate-limited, the search uses keywords only and the results say so.
+
+The two rankings are fused, and each result is labelled:
+
+- **close**: every searchable word of the query is in the record.
+- **partial**: the record shares a word about the subject, is similar in meaning, or comes from the person the query names, but some query words are unverified. Those words are listed. Similarity helps find a record; it does not confirm extra details.
+- left out: a record that only shares the place, or nothing. A search for something never saved returns no result.
+
+A Voyage account without a payment method is limited to 3 requests a minute, which is not enough for a demo. Adding a payment method lifts the limit; the free allowance still applies.
 
 ## Search evaluation
 
-`pnpm eval:search` scores 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning.
+`pnpm eval:search` scores keyword search on 20 synthetic records and 33 development queries in `evals/search/dev-set.json`. Each query labels acceptable IDs, the expected close/partial/none outcome, and any missing information a partial match must explain. Top-1 / top-3 measure IDs only; full-response quality also checks the first result's outcome and warning. `pnpm eval:search --hybrid` scores the combined search (needs a Voyage key); a second file replaces the queries, for example `pnpm eval:search evals/search/dev-set.json evals/search/check-queries.json --hybrid`.
 
-The Alpha keyword baseline is **23/29 top-1**, **27/29 top-3**, and **16/33 full responses**. Of six mistaken-memory cases, two have the correct first result and warning. For four strict no-answer queries, search returns **3/4 false matches** (all partial; **0/4 false close matches**). These are remaining keyword limitations. Tests keep the dataset counts and measured rates from regressing. Semantic search (PIP-13) and the separate held-out evaluation remain later work; this development set is not the formal 60-source/60-query evaluation.
+Keyword results and `voyage-4` similarity scores were measured on 28 November 2026 on the same 20 synthetic records. Hybrid rows below replay those saved scores offline on 4 December with conservative partial labels; no new model calls. "Full response" means the first result is an expected record, the close/partial/none label is right and a partial match names what is missing.
+
+| Queries | Search | Top-1 | Top-3 | Full response | Results for something never saved | Unsupported detail called close |
+|---|---|---|---|---|---|---|
+| First 33 (the rule was designed on these) | keyword | 23/29 | 27/29 | 16/33 | 3/4 | 0/6 |
+| | hybrid | 29/29 | 29/29 | 22/33 | 0/4 | 0/6 |
+| Second 24 (the rule was revised on these) | keyword | 14/19 | 17/19 | 8/24 | 2/5 | 0/5 |
+| | hybrid | 19/19 | 19/19 | 13/24 | 0/5 | 0/5 |
+| Third 21 (ranking not tuned on these) | keyword | 9/16 | 13/16 | 8/21 | 3/5 | 0/4 |
+| | hybrid | 15/16 | 15/16 | 13/21 | 1/5 | 0/4 |
+
+These are development results, not acceptance results: the records are synthetic, Claude Code wrote and labelled the second and third batches, and the spec's held-out set does not exist yet. The write-up, the model comparison and the known failures are in `evals/search/results/`. The measured similarity scores are saved in `evals/search/similarities.json`. Run `pnpm eval:search --saved` to replay them without a key; pass either query file for the other batches. Retrieval stays the same, but many valid paraphrases now remain partial. The old scores and the offline replay are both kept in `evals/search/results/`.
+
+## Extraction evaluation
+
+`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models. Completed runs save the structured responses, prompt, labels and scores in `.data/evals/` for rescoring; this folder stays local. Review any outputs before sharing them.
+
+The set has 40 synthetic sources: the 20 notes of the search set, 10 harder notes, and 10 mock chat screenshots (missing fields, a warning, hearsay, several places in one message, a group chat, no recommendation, an instruction hidden in the message, Chinese, screen clutter). Labels follow the source only. The two rates and their targets come from the Technical Specification:
+
+- **Supported fields correct** (target ≥ 90%): of the fields the source supports, how many the model got right. Leaving one empty counts as wrong.
+- **Unsupported among filled-in fields** (target ≤ 5%): of the fields the model filled in, how many the source does not support. An empty output cannot pass.
+
+With the labels corrected on 4 December 2026, one run per model on prompt 2 ([details and limits](evals/extraction/results/2026-12-04-dev.md)):
+
+| Model | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|
+| `claude-opus-5-5` | 98.2% | 1.8% | 1.8 s | $0.37 |
+| `claude-sonnet-5-5` | 95.1% | 4.2% | 2.0 s | $0.18 |
+| `claude-haiku-5-5` | 98.2% | 7.8% (misses the target) | 1.5 s | $0.01 |
+
+Haiku fills in categories the source does not state, so the default stays `claude-opus-5-5`.
+
+Historical scores under the original category labels, measured on 22 November 2026, one run per model per prompt ([details and limits](evals/extraction/results/2026-11-22-dev.md)). Prompt 2 adds one sentence saying what a category is; nothing else changed.
+
+| Model | Prompt | Supported fields correct | Unsupported among filled-in | Median time | Cost of 40 sources |
+|---|---|---|---|---|---|
+| `claude-opus-5-5` | 1 | 97.3% | 2.4% | 2.3 s | $0.35 |
+| `claude-opus-5-5` | 2 | 100.0% | 0.6% | 2.1 s | $0.37 |
+| `claude-sonnet-5-5` | 1 | 94.6% | 6.8% | 1.9 s | $0.18 |
+| `claude-sonnet-5-5` | 2 | 96.6% | 3.0% | 1.9 s | $0.18 |
+| `claude-haiku-5-5` | 1 | 95.9% | 4.8% | 1.5 s | $0.01 |
+| `claude-haiku-5-5` | 2 | 99.3% | 1.7% | 1.4 s | $0.01 |
+
+The category labels were corrected on 4 December: explicit place types now count as required, and dishes, cuisines and guessed types are unsupported. The old runs kept score reports but not structured responses, so these numbers cannot be rescored and must not be used as current accuracy. A new model run is still needed.
+
+These are development-set numbers from synthetic sources, and the prompt was changed after looking at the same sources, so they are not the held-out acceptance result. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
 
 ## Project map
 
 - `app/api/`: HTTP validation and API routes.
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
-- `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
+- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Used in cloud mode with the signed-in user’s session; private screenshots are validated before a record is saved.
+- `supabase/migrations/`: the Postgres table and its row-level security rules.
+- `lib/auth.ts`: says which owner a request belongs to. Cloud mode verifies the Supabase session; local mode uses the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
+- `lib/embeddings.ts`: the Voyage AI client that turns text into vectors, and the text that stands for each record.
+- `lib/hybrid-search.ts`: combines the keyword ranking with similarity by meaning and decides close / partial / no match. Falls back to keyword search without a key or when the provider fails.
 - `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
 - `components/`: library, capture and record dialogs.
 - `tests/`, `e2e/`: unit/provider-mock and real browser/HTTP integration tests.

@@ -10,9 +10,9 @@ const samples=[
  {capture_id:"10000000-0000-4000-8000-000000000006",note:"Maya: Also keeping Juniper Noodles here for the spicy mushroom bowl. A separate recommendation from last week.",fields:{item:"Juniper Noodles",recommender:"Maya",location:null,category:"Restaurant",reason:"Spicy mushroom bowl; a separate recommendation."}}
 ];
 async function seed(){
-  for(const sample of samples)getStore(LOCAL_OWNER).create({...sample,is_sample:true});
+  for(const sample of samples)await getStore(LOCAL_OWNER).create({...sample,is_sample:true});
   const image=await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620"><rect width="900" height="620" rx="28" fill="#f4f1f9"/><rect x="45" y="38" width="810" height="88" rx="20" fill="#fff"/><circle cx="95" cy="82" r="25" fill="#dfd6f0"/><text x="83" y="91" font-family="Arial" font-size="25" fill="#56458c">M</text><text x="140" y="77" font-family="Arial" font-size="24" fill="#282335">Maya</text><text x="140" y="106" font-family="Arial" font-size="16" fill="#736e80">Example conversation</text><rect x="45" y="165" width="715" height="305" rx="23" fill="#fff"/><text x="76" y="216" font-family="Arial" font-size="25" fill="#282335"><tspan x="76" dy="0">Try Juniper Noodles in Palo Alto!</tspan><tspan x="76" dy="45">The hand-pulled noodles are so good.</tspan><tspan x="76" dy="45">Perfect for a quick dinner after class.</tspan><tspan x="76" dy="65" font-size="18" fill="#736e80">Let's go on Friday.</tspan></text><text x="45" y="550" font-family="Arial" font-size="18" fill="#736e80">Fictional message created for the Pipkeep demonstration.</text></svg>`)).png().toBuffer();
-  getStore(LOCAL_OWNER).create({capture_id:"10000000-0000-4000-8000-000000000007",image:{data:image,mimeType:"image/png",filename:"synthetic-maya-message.png"},fields:samples[0].fields,is_sample:true});
+  await getStore(LOCAL_OWNER).create({capture_id:"10000000-0000-4000-8000-000000000007",image:{data:image,mimeType:"image/png",filename:"synthetic-maya-message.png"},fields:samples[0].fields,is_sample:true});
   console.log("Added 7 clearly labeled synthetic demo recommendations, including an original screenshot. Existing records were preserved.");
 }
 void seed();

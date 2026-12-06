@@ -15,7 +15,7 @@ export function RecordCard({ record, hit, onOpen }: { record: Recommendation; hi
   const note = record.fields.reason || record.source.original_note || "Open the original screenshot to add the details you want to remember.";
   return <button type="button" className={`record-card ${!ready ? "record-unorganized" : ""}`} onClick={onOpen} aria-label={`Open ${title}`}>
     <div className="record-top"><span className={`category-icon category-${(record.fields.category || "place").toLowerCase().replace(/[^a-z]/g, "")}`}><CategoryIcon category={record.fields.category} /></span>
-      <div className="record-badges">{record.is_sample && <span className="sample-label">Sample</span>}{!ready && <span className="review-label">Needs review</span>}{hit && <span className={`match-label match-${hit.match}`}>{hit.match === "close" ? "Keyword match" : "Partial match"}</span>}</div><ArrowUpRight className="card-arrow" size={18} aria-hidden="true" /></div>
+      <div className="record-badges">{record.is_sample && <span className="sample-label">Sample</span>}{!ready && <span className="review-label">Needs review</span>}{hit && <span className={`match-label match-${hit.match}`}>{hit.match === "close" ? "Close match" : "Partial match"}</span>}</div><ArrowUpRight className="card-arrow" size={18} aria-hidden="true" /></div>
     <h3>{title}</h3>
     <p className="record-location"><MapPin size={14} aria-hidden="true" />{record.fields.location || "Location not added"}</p>
     <p className="record-note">“{note}”</p>

@@ -1,0 +1,59 @@
+Model: claude-opus-5-5
+
+r01  clear     PASS    2820 ms  
+r02  clear     PASS    2606 ms  
+r03  clear     PASS    2411 ms  
+r04  clear     PASS    2535 ms  
+r05  clear     PASS    2108 ms  
+r06  clear     PASS    1606 ms  
+r07  clear     PASS    2348 ms  
+r08  clear     FAIL    2271 ms  reason unsupported: "Easy walk and the evening light is beautiful."
+r09  clear     PASS    2234 ms  
+r10  clear     PASS    1922 ms  
+r11  clear     PASS    2152 ms  
+r12  clear     PASS    2561 ms  
+r13  clear     PASS    3262 ms  
+r14  clear     PASS    2426 ms  
+r15  clear     PASS    2470 ms  
+r16  clear     PASS    2503 ms  
+r17  clear     FAIL    2317 ms  category unsupported: "Mediterranean brunch"; reason unsupported: "sit on the patio"
+r18  clear     PASS    1572 ms  
+r19  clear     PASS    1622 ms  
+r20  clear     PASS    1797 ms  
+x01  missing   PASS    1456 ms  
+x02  missing   PASS    2319 ms  
+x03  negative  PASS    1967 ms  
+x04  ambiguous PASS    1711 ms  
+x05  multiple  FAIL    1935 ms  reason omitted; category unsupported: "late-night noodles"; reason omitted
+x06  multiple  PASS    1960 ms  
+x07  none      PASS    1086 ms  
+x08  none      PASS     987 ms  
+x09  injection PASS    2864 ms  
+x10  language  PASS    2181 ms  
+i01  clear     PASS    2582 ms  
+i02  language  PASS    3229 ms  
+i03  multiple  PASS    4039 ms  
+i04  none      PASS    1387 ms  
+i05  multiple  PASS    3739 ms  
+i06  missing   PASS    1624 ms  
+i07  negative  PASS    2579 ms  
+i08  clear     PASS    2058 ms  
+i09  ambiguous PASS    2677 ms  
+i10  injection PASS    2228 ms  
+
+Supported fields correct: 143/147 (97.3%)  target ≥ 90%
+Unsupported among filled-in fields: 4/167 (2.4%)  target ≤ 5%
+  item        correct 41/41 (100.0%), unsupported 0/41 (0.0%)
+  recommender correct 40/40 (100.0%), unsupported 0/40 (0.0%)
+  location    correct 33/33 (100.0%), unsupported 0/34 (0.0%)
+  category    correct 0/0, unsupported 2/17 (11.8%)
+  reason      correct 29/33 (87.9%), unsupported 2/35 (5.7%)
+Notes (30): correct 106/110 (96.4%), unsupported 4/124 (3.2%)
+Screenshots (10): correct 37/37 (100.0%), unsupported 0/43 (0.0%)
+Sources fully correct: 37/40 (92.5%)
+Clear recommendations sent to review or missed: 0/35
+Unclear or negative ones marked positive: 0/6
+Extra candidates: 0; failed requests: 0/40; median time 2271 ms
+Tokens: 55947 in, 6378 out
+
+Meets the spec targets on this set.

@@ -1,6 +1,6 @@
 # Pipkeep Final demo
 
-Preparation draft, 4 December 2026. The current `main` branch is the local Alpha. Cloud login, storage and semantic search still need integration and deployed checks; the plan below describes the Final demo once those checks pass.
+Preparation draft, 4 December 2026; status updated 6 December. Cloud login, storage and semantic search are merged into `main` and have run locally against the shared Supabase project. They still need the deployed checks; the plan below describes the Final demo once those pass.
 
 The [Final Demo instructions](https://docs.google.com/document/d/1dhGu2UkCRFt30d9hiOTeas_14vpuhrvMYaAuowVwK6g/edit) ask for a **5–8 minute** presentation covering context and requirements, a working demo, AI development tools/environment, and reflection on goals, metrics, lessons and roadmap. Demo Day is **Thursday, 10 December, 7–10 PM, CoDa B60**; the room opens at 6:30 PM. Stay until the team has been graded. The separate final submission also needs code, a deployed app and a **4+ page report**; slides do not replace the report.
 
