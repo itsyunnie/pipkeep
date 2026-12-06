@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import devSet from "../evals/extraction/dev-set.json";
 import searchSet from "../evals/search/dev-set.json";
-import { evaluate, format, targetFailures, validateSet, type ExtractFn, type Output } from "../evals/extraction/run";
+import { evaluate, evaluateFile, format, targetFailures, validateSet, type ExtractFn, type Output } from "../evals/extraction/run";
 import { emptyFields, type Fields } from "../lib/types";
 
 const candidate = (fields: Partial<Fields>, positive = true): Output["candidates"][number] => ({ fields: { ...emptyFields(), ...fields }, positive, evidence: "quote" });
@@ -114,6 +114,23 @@ describe("extraction scoring", () => {
       writeFileSync(join(dir, "screenshots/shot.png"), png);
       try { return await run(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
     };
+
+    it("reads a dataset's screenshots from that dataset's own folder", async () => {
+      // Two datasets whose screenshots share a file name but not their contents.
+      const other = Buffer.concat([png, Buffer.from("another picture")]);
+      const seen: Buffer[] = [];
+      const record: ExtractFn = source => { seen.push(source.image!.data); return { candidates: [candidate(right)] }; };
+      const dataset = (dir: string) => { writeFileSync(join(dir, "set.json"), JSON.stringify(shot())); return join(dir, "set.json"); };
+      await withFile(async first => withFile(async second => {
+        writeFileSync(join(second, "screenshots/shot.png"), other);
+        await evaluateFile(dataset(first), record);
+        const { dataset: text, summary } = await evaluateFile(dataset(second), record);
+        expect(JSON.parse(text)).toEqual(shot());
+        expect(summary.errors).toBe(0);
+      }));
+      expect(seen.map(bytes => bytes.equals(png))).toEqual([true, false]);
+      expect(seen[1].equals(other)).toBe(true);
+    });
 
     it("sends the image bytes, and never the text it was drawn from", async () => {
       const seen: unknown[] = [];
