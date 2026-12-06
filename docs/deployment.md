@@ -1,6 +1,6 @@
 # Pipkeep deployment
 
-Status on 6 December 2026: [pipkeep.vercel.app](https://pipkeep.vercel.app) is deployed from `main` commit `3059e9e`, with automatic GitHub deployments. Sign-in, the Postgres library and private screenshots are connected to the shared Supabase project. Claude and Voyage keys are still missing from Vercel, so automatic extraction and search by meaning are not enabled there. Track deployment in [#29](https://github.com/itsyunnie/pipkeep/issues/29) and human browser acceptance in [#30](https://github.com/itsyunnie/pipkeep/issues/30).
+Status on 6 December 2026: [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e`, with automatic GitHub deployments. Sign-in, the Postgres library and private screenshots are connected to the shared Supabase project. Claude and Voyage keys are still missing from Vercel, so automatic extraction and search by meaning are not enabled there. Track deployment in [#29](https://github.com/itsyunnie/pipkeep/issues/29) and human browser acceptance in [#30](https://github.com/itsyunnie/pipkeep/issues/30).
 
 ## Deployment status
 
@@ -9,7 +9,7 @@ Status on 6 December 2026: [pipkeep.vercel.app](https://pipkeep.vercel.app) is d
 - Done: all four files in `supabase/migrations/` are applied to the shared project, and `pnpm test:supabase` passes there. Do not rerun them.
 - Done: "Confirm email" is turned off in the shared project. Supabase's built-in mail only delivers to addresses in the project's team, at 2 emails an hour, so outside users could not have confirmed. A new account can sign in straight away; the email address is not verified.
 
-The production smoke run passed 58 automated checks: app sign-in/sign-out, note CRUD, source preservation, two-account API/RLS isolation, and direct upload, retrieval and deletion of a 6.49 MB synthetic PNG. Its two temporary accounts were created through the admin API and removed afterwards, along with their data and uploaded file. One separate hosted quota test passed for concurrent claims and user isolation.
+The production smoke run passed 58 automated checks: app sign-in/sign-out, note CRUD, source preservation, two-account API/RLS isolation, and direct upload, retrieval and deletion of a 6.49 MB synthetic PNG. Its two temporary accounts were created through the admin API and removed afterwards, along with their data and uploaded file. One separate hosted quota test passed for concurrent claims and user isolation. See the [production check record](https://github.com/itsyunnie/pipkeep/issues/29#issuecomment-7465979417).
 
 Still open: app sign-up, human browser acceptance in #30, provider keys and live AI checks, and persistence across an actual redeployment. The quota test did not exercise the deployed extraction endpoint or redeployment.
 

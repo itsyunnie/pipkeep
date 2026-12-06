@@ -2,7 +2,7 @@
 
 Pipkeep started as a local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. Local mode saves captures to SQLite and private source files.
 
-Current deployment (6 December 2026): [pipkeep.vercel.app](https://pipkeep.vercel.app) runs `main` commit `3059e9e` and updates automatically from GitHub. There are 58 passing automated production checks using two disposable synthetic accounts, plus one separate passing hosted quota test. Claude and Voyage keys are not configured on Vercel yet, so the deployed app currently uses manual organization and keyword search. App sign-up, live AI checks, redeploy persistence and [teammate browser acceptance (#30)](https://github.com/itsyunnie/pipkeep/issues/30) remain open.
+Current deployment (6 December 2026): [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and updates automatically from GitHub. There are 58 passing automated production checks using two disposable synthetic accounts, plus one separate passing hosted quota test. Claude and Voyage keys are not configured on Vercel yet, so the deployed app currently uses manual organization and keyword search. App sign-up, live AI checks, redeploy persistence and [teammate browser acceptance (#30)](https://github.com/itsyunnie/pipkeep/issues/30) remain open.
 
 ## First-time setup on your computer
 

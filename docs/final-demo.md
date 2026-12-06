@@ -1,6 +1,6 @@
 # Pipkeep Final demo
 
-Preparation draft, 4 December 2026; status updated 6 December: [pipkeep.vercel.app](https://pipkeep.vercel.app) is deployed from `main` commit `3059e9e` and passed 58 automated core-flow checks. Model keys, live AI checks, app sign-up, human acceptance and redeploy persistence are still pending; the plan below describes the Final demo once those pass.
+Preparation draft, 4 December 2026; status updated 6 December: [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and passed 58 automated core-flow checks. Model keys, live AI checks, app sign-up, human acceptance and redeploy persistence are still pending; the plan below describes the Final demo once those pass.
 
 The [Final Demo instructions](https://docs.google.com/document/d/1dhGu2UkCRFt30d9hiOTeas_14vpuhrvMYaAuowVwK6g/edit) ask for a **5–8 minute** presentation covering context and requirements, a working demo, AI development tools/environment, and reflection on goals, metrics, lessons and roadmap. Demo Day is **Thursday, 10 December, 7–10 PM, CoDa B60**; the room opens at 6:30 PM. Stay until the team has been graded. The separate final submission also needs code, a deployed app and a **4+ page report**; slides do not replace the report.
 
