@@ -114,6 +114,20 @@ The migration was tried on a throwaway local Postgres (PGlite, with stand-ins fo
 
 Not done or not covered: GitHub Actions has no keys, so these tests run only on a machine that has them; they run against the team's only project; a library of more than 1,000 records is read in pages but that path is untested; the extraction lease still uses the app server's clock.
 
+## 28 November 2026 — search by meaning (Claude Code)
+
+Yuxuan asked Claude Code to start issue #5 once the provider was settled (#24) and the Postgres store was up for review. It looked up Voyage AI's current models and limits in the official documentation first, then wrote the client, a vector cache in both stores and the evaluation tooling against a stand-in provider while Yuxuan created the key. Search falls back to keywords without a key or when the provider fails.
+
+The rule that labels results was not written until real similarity scores were available. The first idea, two similarity thresholds, did not survive the data: a wrong record for "sushi in Palo Alto" scored 0.552 while a correct paraphrase scored 0.511, and mistaken-memory queries scored as high as true ones. The rule that came out uses similarity together with what the query names (a recommender, a place, a category), and one threshold.
+
+To check that the rule was not just fitted to the 33 development queries, Claude Code wrote two more batches of queries without looking at their scores. The second batch (24 queries) exposed a real fault: the rule dropped records that shared a word about the subject, so retrieval was worse than keyword search (top-3 15/19 against 17/19). The rule was revised (a match on the place alone is not a result; one word of a longer place name does not name the place; close matches are listed first). The third batch (21 queries) was then run once and the rule was left as it was.
+
+Full responses (right record first, right label, missing detail named), keyword against hybrid with `voyage-4`: 16/33 and 29/33 on the first batch, 8/24 and 22/24 on the second, 8/21 and 17/21 on the third. Results for something that was never saved fell from 8 of 14 such queries to 1. With the same rule and threshold, `voyage-4-lite` scored 27/33, 19/24 and 17/21, and `voyage-4-large` 25/33, 16/24 and 16/21; the threshold was set on `voyage-4`, so that comparison favours it. Through the running app, "pastry shop Ben likes" found the bakery whose note says "almond croissants", and "somewhere calm to get work done" found nothing although a quiet café is saved: the threshold also cuts off some true matches.
+
+The vector table and its similarity function were tried on a local Postgres, then run on the Supabase project by Claude Code at Yuxuan's request; `pnpm test:supabase` passes 32 tests there, including that one user cannot read, search or attach vectors to another user's records. The measured similarity scores are saved in the repository, so unit tests replay all three batches without a key. Eight deliberate breakages (for example counting a place-only match, ignoring what the query names, rebuilding every vector on each search) were each caught by at least one test.
+
+Not done or not covered: all three batches use the same 20 synthetic records, and Claude Code wrote and labelled the second and third batches, so none of this is the human-labelled held-out set the spec asks for. The threshold sits in a narrow gap (0.552 to 0.572 on these queries). Two unsupported-detail queries ("a bakery that only opens on Sunday", "coffee near campus") are now labelled close, which keyword search got right; telling those apart needs more than similarity. A Voyage account without a payment method allows 3 requests a minute.
+
 ## 4 December 2026 — extraction review fixes (Codex)
 
 Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
@@ -125,3 +139,13 @@ A browser regression showed that a new capture was not read if the AI configurat
 ## 4 December 2026 — extraction label review (Codex)
 
 The category labels did not match the revised prompt: every category was optional, and some accepted a dish, cuisine or guessed place type. Codex corrected the labels and added checks for omitted explicit categories and inferred types. Completed evaluation runs now keep structured responses, the prompt and labels locally for rescoring. The November results remain marked as historical; no new model calls were made for this review.
+
+## 4 December: search review fixes
+
+Codex reviewed the database and semantic-search PRs. Replaying the saved scores showed that similarity removed the warning for unsupported opening hours and campus proximity. We kept the fusion order and made unverified words partial, and corrected the UI to show the mode used for each search. The offline replay is recorded in `evals/search/results/2026-12-04-*-conservative.txt`; it uses the existing scores, not new API calls. Retrieval counts stayed the same, while full-response scores fell because true paraphrases also remain partial.
+
+Checks: typecheck, 168 unit tests, 10 browser tests and production build passed. The 30 real-Supabase tests were skipped because this review had no project credentials.
+
+## 4 December: search data notice
+
+Codex added a short notice beside search explaining that Voyage receives searchable notes, saved details and queries when search by meaning is enabled. It remains visible after keyword fallback, since text may already have been sent. The notice is connected to the input for screen readers. Typecheck and the existing response-mode browser scenario passed, including the notice at 390px without horizontal overflow. No model calls or ranking changes were made.

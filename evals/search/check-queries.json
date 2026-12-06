@@ -1,0 +1,257 @@
+{
+  "description": "A second batch of queries over the development records. Claude Code wrote and labelled them after the hybrid rule and its threshold were fixed, without looking at their similarity scores, and they were run once. This is a check against fitting the rule to the first 33 queries. It is not human-labelled and it is not the held-out set.",
+  "queries": [
+    {
+      "id": "c01",
+      "kind": "paraphrase",
+      "query": "thai lunch deal",
+      "expected": [
+        "r12"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c02",
+      "kind": "paraphrase",
+      "query": "where to climb as a newbie in the city",
+      "expected": [
+        "r16"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c03",
+      "kind": "paraphrase",
+      "query": "Carlos's taco spot",
+      "expected": [
+        "r10"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c04",
+      "kind": "paraphrase",
+      "query": "breakfast place that opens really early",
+      "expected": [
+        "r20"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c05",
+      "kind": "paraphrase",
+      "query": "somewhere to read with a cup of tea",
+      "expected": [
+        "r13"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c06",
+      "kind": "paraphrase",
+      "query": "night market Wei mentioned",
+      "expected": [
+        "r18"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c07",
+      "kind": "paraphrase",
+      "query": "soup after walking on the beach",
+      "expected": [
+        "r19"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": [],
+      "note": "The note says clam chowder, never soup."
+    },
+    {
+      "id": "c08",
+      "kind": "exact",
+      "query": "tonkotsu",
+      "expected": [
+        "r02"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c09",
+      "kind": "paraphrase",
+      "query": "outdoor seating coffee",
+      "expected": [
+        "r04"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c10",
+      "kind": "exact",
+      "query": "pork dumplings",
+      "expected": [
+        "r15"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c11",
+      "kind": "paraphrase",
+      "query": "Priya's brunch recommendation",
+      "expected": [
+        "r17"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c12",
+      "kind": "paraphrase",
+      "query": "easy evening stroll with pretty light",
+      "expected": [
+        "r08"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "c13",
+      "kind": "paraphrase",
+      "query": "used books",
+      "expected": [
+        "r07"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": [],
+      "note": "The note says secondhand, never used."
+    },
+    {
+      "id": "c14",
+      "kind": "paraphrase",
+      "query": "Maya 推荐的面馆",
+      "expected": [
+        "r01"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": [],
+      "note": "A Chinese query against an English note."
+    },
+    {
+      "id": "m01",
+      "kind": "mistaken",
+      "query": "Leo's bakery",
+      "expected": [
+        "r03",
+        "r14"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "bakery"
+      ],
+      "note": "Leo recommended a café and a cinema, not a bakery."
+    },
+    {
+      "id": "m02",
+      "kind": "mistaken",
+      "query": "ramen in Cupertino",
+      "expected": [
+        "r02"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "cupertino"
+      ],
+      "note": "The saved ramen is in Mountain View."
+    },
+    {
+      "id": "m03",
+      "kind": "mistaken",
+      "query": "Aisha's dumpling place",
+      "expected": [
+        "r12"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "dumpling"
+      ],
+      "note": "Aisha recommended Thai food; the dumplings came from Wei."
+    },
+    {
+      "id": "m04",
+      "kind": "mistaken",
+      "query": "the cinema in Palo Alto",
+      "expected": [
+        "r14"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "palo",
+        "alto"
+      ],
+      "note": "The saved cinema is in Mountain View."
+    },
+    {
+      "id": "m05",
+      "kind": "mistaken",
+      "query": "vegan bakery",
+      "expected": [
+        "r05",
+        "r06",
+        "r20"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "vegan"
+      ],
+      "note": "Three bakeries are saved; none is said to be vegan."
+    },
+    {
+      "id": "n01",
+      "kind": "no-answer",
+      "query": "hot pot",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "n02",
+      "kind": "no-answer",
+      "query": "yoga studio in Menlo Park",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "n03",
+      "kind": "no-answer",
+      "query": "ice cream",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "n04",
+      "kind": "no-answer",
+      "query": "Vietnamese pho in San Jose",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "n05",
+      "kind": "no-answer",
+      "query": "wine bar",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    }
+  ]
+}

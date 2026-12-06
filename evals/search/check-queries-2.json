@@ -1,0 +1,221 @@
+{
+  "description": "A third batch of queries over the development records. Claude Code wrote and labelled them after the hybrid rule was revised on the first two batches, without looking at their similarity scores. They were run once and the rule was not changed afterwards. Not human-labelled, and not the held-out set.",
+  "queries": [
+    {
+      "id": "d01",
+      "kind": "exact",
+      "query": "al pastor",
+      "expected": [
+        "r10"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d02",
+      "kind": "paraphrase",
+      "query": "place to study with good coffee",
+      "expected": [
+        "r03"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d03",
+      "kind": "paraphrase",
+      "query": "bread I should pick up on a Sunday",
+      "expected": [
+        "r06"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d04",
+      "kind": "paraphrase",
+      "query": "Daniel's climbing suggestion",
+      "expected": [
+        "r16"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d05",
+      "kind": "paraphrase",
+      "query": "where can I watch a classic film",
+      "expected": [
+        "r14"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d06",
+      "kind": "exact",
+      "query": "chowder",
+      "expected": [
+        "r19"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d07",
+      "kind": "paraphrase",
+      "query": "a long walk with a view",
+      "expected": [
+        "r09"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d08",
+      "kind": "paraphrase",
+      "query": "almond pastry spot Ben likes",
+      "expected": [
+        "r05"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d09",
+      "kind": "paraphrase",
+      "query": "book store downtown",
+      "expected": [
+        "r07"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d10",
+      "kind": "exact",
+      "query": "curry",
+      "expected": [
+        "r12"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d11",
+      "kind": "paraphrase",
+      "query": "weekend food stalls",
+      "expected": [
+        "r18"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "d12",
+      "kind": "paraphrase",
+      "query": "想喝咖啡的地方",
+      "expected": [
+        "r03",
+        "r04"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": [],
+      "note": "A Chinese query with no English word, against English notes."
+    },
+    {
+      "id": "e01",
+      "kind": "mistaken",
+      "query": "Wei's bakery tip",
+      "expected": [
+        "r15",
+        "r18"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "bakery"
+      ],
+      "note": "Wei recommended dumplings and a night market, not a bakery."
+    },
+    {
+      "id": "e02",
+      "kind": "mistaken",
+      "query": "bouldering in Berkeley",
+      "expected": [
+        "r16"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "berkeley"
+      ],
+      "note": "The saved climbing gym is in San Francisco."
+    },
+    {
+      "id": "e03",
+      "kind": "mistaken",
+      "query": "Priya's sushi place",
+      "expected": [
+        "r04",
+        "r17"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "sushi"
+      ],
+      "note": "Priya recommended a coffee roaster and a brunch place."
+    },
+    {
+      "id": "e04",
+      "kind": "mistaken",
+      "query": "tacos in Sunnyvale",
+      "expected": [
+        "r10"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "sunnyvale"
+      ],
+      "note": "The saved tacos are in San Jose."
+    },
+    {
+      "id": "f01",
+      "kind": "no-answer",
+      "query": "karaoke",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "f02",
+      "kind": "no-answer",
+      "query": "dim sum in San Mateo",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "f03",
+      "kind": "no-answer",
+      "query": "dog park",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "f04",
+      "kind": "no-answer",
+      "query": "burger in Los Altos",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "f05",
+      "kind": "no-answer",
+      "query": "museum",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    }
+  ]
+}
