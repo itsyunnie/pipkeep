@@ -183,3 +183,9 @@ Frozen installation, typecheck and the production build passed with Node 24.22.1
 ## 4 December 2026: Final demo preparation
 
 Yiyun asked Codex to finish the available Final preparation and list the work that still needs either teammate. Codex checked the latest course instructions, current PRs and evaluation artifacts, then prepared a seven-minute demo runbook, a five-user study protocol and blank acceptance recording sheets. The protocols keep development results separate from held-out results and include full-value review of extracted reasons. No participant sessions, hosted checks or new model calls were performed for these materials.
+
+## 6 December 2026 — extraction recovery (Codex)
+
+Yiyun asked Codex to fix a review finding: after extraction failed, the dialog could adopt a newer revision while keeping old fields and overwrite another tab's edits. Conflicts and failed refreshes now require an explicit reload. Ordinary provider failures still allow manual organization when the saved fields have not changed.
+
+Typecheck and eight focused browser scenarios pass, including two-tab edits, failed reloads, manual recovery and delayed configuration. CRUD uses the real local store; model responses are stubbed. The first run exposed a broad alert locator and development compilation delays. The locator was scoped to the dialog, and the same timeout settings passed after warming the local routes.
