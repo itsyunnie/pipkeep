@@ -1,6 +1,6 @@
 import { AppError } from "./validation";
 import { documentText, embed, embeddingsEnabled, textHash } from "./embeddings";
-import { hasTerm, queryTerms, rankRecords, searchScope } from "./search";
+import { RESULT_LIMIT, hasTerm, queryTerms, rankAllRecords, rankRecords, searchScope } from "./search";
 import type { Store } from "./store";
 import type { Recommendation, SearchHit, SearchResponse } from "./types";
 
@@ -18,7 +18,9 @@ const HINTS = ["recommender", "location", "category"] as const;
 //   partial: the record shares a word about the subject, is similar but lacks something the query names, or comes from the person the query names.
 //   A record that shares only the place, or nothing at all, is left out, so a search for something never saved returns nothing.
 export function fuse(records: Recommendation[], query: string, category: string | undefined, similarities: Map<string, number>): SearchResponse {
-  const keyword = rankRecords(records, query, category);
+  // Every keyword match is needed here, not only the first page of them: a record that meaning moves to the top
+  // must still report the words it really contains.
+  const keyword = rankAllRecords(records, query, category);
   const terms = queryTerms(query);
   if (!terms.length) return keyword;
   const { searched } = searchScope(records, category);
@@ -51,7 +53,7 @@ export function fuse(records: Recommendation[], query: string, category: string 
     return [{ hit, score, similarity: meaning?.score ?? 0, priority }];
     // Fully matching or strongly related records come first, then fused rank and similarity.
   }).sort((a, b) => Number(b.priority) - Number(a.priority) || b.score - a.score || b.similarity - a.similarity || b.hit.record.created_at.localeCompare(a.hit.record.created_at) || a.hit.record.id.localeCompare(b.hit.record.id));
-  const results = ranked.slice(0, 20).map(r => r.hit);
+  const results = ranked.slice(0, RESULT_LIMIT).map(r => r.hit);
   return { outcome: results.length ? results[0].match : keyword.degraded ? "unavailable" : "none", results, degraded: keyword.degraded, search_mode: "hybrid" };
 }
 

@@ -167,6 +167,18 @@ describe("combining the two rankings", () => {
     expect(partial.results[0].conflicts[0]).toContain("berkeley");
   });
 
+  it("names only the words a record really lacks, even when keyword search ranked it below its first 20", () => {
+    const coffee: Fields = { item: "Bean Bar", recommender: "Leo", location: "Palo Alto", category: "Coffee", reason: null };
+    const many = Array.from({ length: 20 }, (_, i) => record(`leo-${String(i).padStart(2, "0")}`, coffee, "Leo: coffee in Palo Alto."));
+    const maya = record("maya", { ...coffee, item: "Dockside Roasters", recommender: "Maya", location: "Boston" }, "Maya: coffee in Boston.");
+    const found = fuse([...many, maya], "Maya coffee Palo Alto", undefined, new Map([["maya", 0.9], ...many.map(r => [r.id, 0.1] as [string, number])]));
+    expect(found.results[0].record.id).toBe("maya");
+    expect(found.results[0].match).toBe("partial");
+    expect(found.results[0].matched_terms.sort()).toEqual(["coffee", "maya"]);
+    expect(found.results[0].conflicts).toEqual(["Not found in this saved source: palo, alto"]);
+    expect(found.results).toHaveLength(20);
+  });
+
   it("gives every partial result a reason and no close result one", () => {
     const found = fuse(records, "Maya pasta New York", undefined, new Map([["noodles", far], ["pasta", near], ["cafe", 0.2]]));
     expect(found.results.length).toBeGreaterThan(1);
