@@ -42,6 +42,8 @@ Enable email/password sign-up in the Supabase project. For the class demo's imme
 
 Cloud screenshots use private Storage after the additional image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. Those checks still need the shared project and real test accounts.
 
+Cloud AI also needs the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration and hosted check are still pending.
+
 ## Cloud screenshots
 
 The shared project already has its records and vector tables. Apply only the new `supabase/migrations/20261204000000_private_sources.sql` migration for image columns, the private `sources` bucket and its policies; it has not been applied yet.
