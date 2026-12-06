@@ -12,7 +12,9 @@ import { loadVectors, similarities } from "./vectors";
 const text = z.string().trim().min(1);
 const recordSchema = z.object({
   id: text, item: text, recommender: text.nullable(), location: text.nullable(),
-  category: text.nullable(), reason: text.nullable(), note: text,
+  category: text.nullable(), reason: text.nullable(),
+  // The original words of a note. A screenshot has none: only its extracted details are searchable.
+  note: text.nullable(),
 }).strict();
 const querySchema = z.object({
   id: text, kind: z.enum(["exact", "paraphrase", "mistaken", "no-answer"]), query: text,
@@ -55,7 +57,7 @@ export function toRecommendation(r: EvalRecord): Recommendation {
   return {
     id: r.id, capture_id: r.id, revision: 1, status: "ready", index_status: "ready",
     fields: { ...emptyFields(), item: r.item, recommender: r.recommender, location: r.location, category: r.category, reason: r.reason },
-    source: { kind: "note", original_note: r.note, image_url: null, filename: null },
+    source: r.note ? { kind: "note", original_note: r.note, image_url: null, filename: null } : { kind: "image", original_note: null, image_url: `/api/recommendations/${r.id}/source`, filename: null },
     created_at: "2026-11-01T00:00:00.000Z", updated_at: "2026-11-01T00:00:00.000Z",
     method: "manual", error: null, candidates: [], is_sample: true,
   };
