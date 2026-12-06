@@ -1,32 +1,54 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { LocalStore } from "../lib/store";
-import { emptyFields, type Fields } from "../lib/types";
+import type { Fields } from "../lib/types";
 import { MAX_IMAGE_BYTES } from "../lib/validation";
-const fields:Fields={item:"Juniper Noodles",recommender:"Maya",location:"Palo Alto",category:"Restaurant",reason:"Hand-pulled noodles"};
-const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC","base64");
-describe("durable local store",()=>{
-  let dir:string, store:LocalStore;
-  beforeEach(()=>{dir=mkdtempSync(join(tmpdir(),"pipkeep-unit-"));store=new LocalStore(dir);});
-  afterEach(()=>{vi.useRealTimers();store.close();rmSync(dir,{recursive:true,force:true});});
-  const capture=()=>({capture_id:randomUUID(),note:"Maya: Try Juniper Noodles in Palo Alto for hand-pulled noodles."});
-  it("keeps unorganized sources while no model is connected",()=>{const r=store.create(capture());expect(r.status).toBe("needs_review");expect(r.fields).toEqual(emptyFields());expect(r.source.original_note).toContain("Maya");});
-  it("persists across closing and reopening the database",()=>{const r=store.create(capture());store.close();store=new LocalStore(dir);expect(store.get(r.id)).toEqual(r);});
-  it("deduplicates only a repeated capture ID",()=>{const input=capture(),a=store.create(input);expect(store.create(input).id).toBe(a.id);expect(store.create({...input,capture_id:randomUUID()}).id).not.toBe(a.id);expect(store.list()).toHaveLength(2);});
-  it("changes fields while preserving the original source",()=>{const r=store.create(capture()),updated=store.update(r.id,r.revision,fields);expect(updated.source).toEqual(r.source);expect(updated.status).toBe("ready");expect(updated.method).toBe("manual");expect(updated.revision).toBe(2);});
-  it("rejects stale writes without losing newer edits",()=>{const r=store.create(capture());store.update(r.id,1,fields);expect(()=>store.update(r.id,1,{...fields,item:"Wrong"})).toThrow("changed");expect(store.get(r.id).fields.item).toBe(fields.item);});
-  it("rejects a missing source, overlong note and missing confirmation name",()=>{expect(()=>store.create({capture_id:randomUUID()})).toThrow();expect(()=>store.create({capture_id:randomUUID(),note:"x".repeat(12001)})).toThrow();const r=store.create(capture());expect(()=>store.update(r.id,1,emptyFields())).toThrow("place name");});
-  it("preserves original screenshot bytes across a field edit",()=>{const r=store.create({...capture(),image:{data:png,mimeType:"image/png",filename:"../private.png"}});expect(r.source.filename).toBe("private.png");store.update(r.id,1,fields);expect(store.source(r.id).data.equals(png)).toBe(true);});
-  it("rejects a disguised file and oversized image",()=>{expect(()=>store.create({...capture(),image:{data:Buffer.from("<script>attack</script>"),mimeType:"image/png",filename:"a.png"}})).toThrow("not a supported");expect(()=>store.create({...capture(),image:{data:Buffer.alloc(MAX_IMAGE_BYTES+1),mimeType:"image/png",filename:"a.png"}})).toThrow("10 MB");expect(store.list()).toHaveLength(0);});
-  it("deletes a record and its original; deletion is idempotent",()=>{const r=store.create({...capture(),fields,image:{data:png,mimeType:"image/png",filename:"a.png"}});store.delete(r.id);store.delete(r.id);expect(store.list()).toHaveLength(0);expect(()=>store.get(r.id)).toThrow();expect(()=>store.source(r.id)).toThrow();});
-  it("rejects overlapping processing leases",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);expect(()=>store.beginProcess(r.id,p.record.revision)).toThrow("already being processed");});
-  it("makes one positive supported candidate searchable",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);const end=store.finishProcess(r.id,p.record.revision,p.token,[{fields,positive:true,evidence:"Try Juniper Noodles"}]);expect(end.status).toBe("ready");expect(end.fields.item).toBe("Juniper Noodles");});
-  it("keeps multiple and negative candidates in review",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);const end=store.finishProcess(r.id,p.record.revision,p.token,[{fields,positive:false,evidence:"Avoid"}]);expect(end.status).toBe("needs_review");expect(end.fields).toEqual(emptyFields());expect(end.candidates).toHaveLength(1);});
-  it("never overwrites manual corrections with late extraction",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);store.update(r.id,p.record.revision,fields);expect(()=>store.finishProcess(r.id,p.record.revision,p.token,[])).toThrow("changed");expect(store.get(r.id).fields.item).toBe(fields.item);expect(()=>store.beginProcess(r.id,store.get(r.id).revision)).toThrow("Manual details");});
-  it("cannot resurrect a deleted record",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);store.delete(r.id);expect(()=>store.finishProcess(r.id,p.record.revision,p.token,[])).toThrow("not be found");store.failProcess(r.id,p.record.revision,p.token,"failure");expect(store.list()).toEqual([]);});
-  it("retains input after a provider failure and permits retry",()=>{const r=store.create(capture()),p=store.beginProcess(r.id,1);store.failProcess(r.id,p.record.revision,p.token,"Provider unavailable");const failed=store.get(r.id);expect(failed.status).toBe("failed");expect(failed.source).toEqual(r.source);expect(store.beginProcess(r.id,failed.revision).record.status).toBe("processing");});
-  it("rejects an expired lease and permits a new lease",()=>{vi.useFakeTimers();const r=store.create(capture()),p=store.beginProcess(r.id,1);vi.advanceTimersByTime(56000);expect(()=>store.finishProcess(r.id,p.record.revision,p.token,[])).toThrow("expired");const next=store.beginProcess(r.id,p.record.revision);expect(next.token).not.toBe(p.token);expect(()=>store.finishProcess(r.id,p.record.revision,p.token,[])).toThrow();});
+import { storeContract } from "./store-contract";
+
+const fields: Fields = { item: "Juniper Noodles", recommender: "Maya", location: "Palo Alto", category: "Restaurant", reason: "Hand-pulled noodles" };
+const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAACXBIWXMAAAPoAAAD6AG1e1JrAAAADElEQVQImWP4//8/AAX+Av5Y8msOAAAAAElFTkSuQmCC", "base64");
+
+storeContract("local store", () => {
+  const dir = mkdtempSync(join(tmpdir(), "pipkeep-unit-")), store = new LocalStore(dir);
+  return { ana: store.forOwner("ana"), ben: store.forOwner("ben"), close: () => { store.close(); rmSync(dir, { recursive: true, force: true }); } };
+});
+
+// What only the local store does: one file on disk, and screenshots kept beside it.
+describe("durable local store", () => {
+  let dir: string, store: LocalStore;
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "pipkeep-unit-")); store = new LocalStore(dir); });
+  afterEach(() => { store.close(); rmSync(dir, { recursive: true, force: true }); });
+  const capture = () => ({ capture_id: randomUUID(), note: "Maya: Try Juniper Noodles in Palo Alto for hand-pulled noodles." });
+
+  it("persists across closing and reopening the database", () => {
+    const r = store.create(capture());
+    store.close();
+    store = new LocalStore(dir);
+    expect(store.get(r.id)).toEqual(r);
+  });
+
+  it("preserves original screenshot bytes across a field edit", () => {
+    const r = store.create({ ...capture(), image: { data: png, mimeType: "image/png", filename: "../private.png" } });
+    expect(r.source.filename).toBe("private.png");
+    store.update(r.id, 1, fields);
+    expect(store.source(r.id).data.equals(png)).toBe(true);
+  });
+
+  it("rejects a disguised file and oversized image", () => {
+    expect(() => store.create({ ...capture(), image: { data: Buffer.from("<script>attack</script>"), mimeType: "image/png", filename: "a.png" } })).toThrow("not a supported");
+    expect(() => store.create({ ...capture(), image: { data: Buffer.alloc(MAX_IMAGE_BYTES + 1), mimeType: "image/png", filename: "a.png" } })).toThrow("10 MB");
+    expect(store.list()).toHaveLength(0);
+  });
+
+  it("deletes a record and its original; deletion is idempotent", () => {
+    const r = store.create({ ...capture(), fields, image: { data: png, mimeType: "image/png", filename: "a.png" } });
+    store.delete(r.id);
+    store.delete(r.id);
+    expect(store.list()).toHaveLength(0);
+    expect(() => store.get(r.id)).toThrow();
+    expect(() => store.source(r.id)).toThrow();
+  });
 });

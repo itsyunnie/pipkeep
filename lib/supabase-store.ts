@@ -1,0 +1,144 @@
+import { randomUUID } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { AppError } from "./validation";
+import type { Candidate, Fields, Recommendation } from "./types";
+import { LEASE_MS, confirmedFields, prepareCapture, settle, type CaptureInput, type Store } from "./store";
+
+// One row of public.recommendations (see supabase/migrations).
+type Row = {
+  id: string; owner_id: string; capture_id: string; revision: number;
+  status: Recommendation["status"]; index_status: Recommendation["index_status"]; fields: Fields;
+  source_kind: "note" | "image"; original_note: string | null; filename: string | null;
+  method: Recommendation["method"]; error: string | null; candidates: Candidate[]; is_sample: boolean;
+  lease_token: string | null; lease_expires_at: string | null; created_at: string; updated_at: string;
+};
+type Change = Partial<Omit<Row, "id" | "owner_id" | "capture_id" | "revision" | "created_at" | "updated_at">>;
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAGE = 1000;
+const DUPLICATE = "23505";
+const notFound = () => new AppError("NOT_FOUND", "This recommendation could not be found.", 404);
+const stale = () => new AppError("STALE_REVISION", "This recommendation changed. Reopen it and try again.", 409, true);
+const unavailable = () => new AppError("STORAGE_UNAVAILABLE", "Your library could not be reached. Please try again.", 503, true);
+const time = (value: string) => new Date(value).toISOString();
+const toRecord = (row: Row): Recommendation => ({
+  id: row.id, capture_id: row.capture_id, revision: row.revision, status: row.status, index_status: row.index_status, fields: row.fields,
+  source: { kind: row.source_kind, original_note: row.original_note, image_url: null, filename: row.filename },
+  created_at: time(row.created_at), updated_at: time(row.updated_at),
+  method: row.method, error: row.error, candidates: row.candidates, is_sample: row.is_sample,
+});
+
+// The cloud library: recommendations in Supabase Postgres.
+// `client` must act as the signed-in user, so the database's row-level security applies to every call.
+// Each query also names the owner, so a mistake in either place alone does not expose another user's rows.
+export class SupabaseStore implements Store {
+  constructor(private client: SupabaseClient, private owner: string) {}
+
+  private mine() { return this.client.from("recommendations"); }
+
+  private async row(id: string): Promise<Row | null> {
+    if (!UUID.test(id)) return null;
+    const { data, error } = await this.mine().select("*").eq("id", id).eq("owner_id", this.owner).maybeSingle<Row>();
+    if (error) throw unavailable();
+    return data;
+  }
+
+  // The row, provided it still has the revision the caller read.
+  private async current(id: string, revision: number): Promise<Row> {
+    const row = await this.row(id);
+    if (!row) throw notFound();
+    if (row.revision !== revision) throw stale();
+    return row;
+  }
+
+  // Writes only if the row still has this revision, and moves it on by one.
+  // Returns null when the row changed or disappeared first, so two requests cannot both win.
+  private async swap(id: string, revision: number, change: Change): Promise<Row | null> {
+    const { data, error } = await this.mine()
+      .update({ ...change, revision: revision + 1, updated_at: new Date().toISOString() })
+      .eq("id", id).eq("owner_id", this.owner).eq("revision", revision)
+      .select("*").maybeSingle<Row>();
+    if (error) throw unavailable();
+    return data;
+  }
+
+  async list(): Promise<Recommendation[]> {
+    const rows: Row[] = [];
+    // The API returns a limited number of rows per request, so a large library is read in pages.
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await this.mine().select("*").eq("owner_id", this.owner).order("seq", { ascending: false }).range(from, from + PAGE - 1).overrideTypes<Row[], { merge: false }>();
+      if (error) throw unavailable();
+      rows.push(...data);
+      if (data.length < PAGE) return rows.map(toRecord);
+    }
+  }
+
+  async get(id: string): Promise<Recommendation> {
+    const row = await this.row(id);
+    if (!row) throw notFound();
+    return toRecord(row);
+  }
+
+  async create(input: CaptureInput): Promise<Recommendation> {
+    // Screenshots need private file storage, which is a separate change (issue #28).
+    if (input.image) throw new AppError("IMAGES_UNAVAILABLE", "Screenshots cannot be saved to the cloud library yet. Save the note instead.", 501);
+    const { note, fields } = prepareCapture(input);
+    const now = new Date().toISOString();
+    const { data, error } = await this.mine().insert({
+      owner_id: this.owner, capture_id: input.capture_id, revision: 1,
+      status: fields.item ? "ready" : "needs_review", index_status: fields.item ? "ready" : "not_eligible", fields,
+      source_kind: "note", original_note: note, filename: null, method: fields.item ? "manual" : null,
+      error: null, candidates: [], is_sample: !!input.is_sample, created_at: now, updated_at: now,
+    }).select("*").single<Row>();
+    if (error?.code === DUPLICATE) {
+      // This capture was saved already: return the saved record instead of adding a second one.
+      const saved = await this.mine().select("*").eq("owner_id", this.owner).eq("capture_id", input.capture_id).maybeSingle<Row>();
+      if (saved.data) return toRecord(saved.data);
+    }
+    if (error || !data) throw unavailable();
+    return toRecord(data);
+  }
+
+  async update(id: string, revision: number, input: Fields): Promise<Recommendation> {
+    const fields = confirmedFields(input);
+    await this.current(id, revision);
+    const row = await this.swap(id, revision, { fields, status: "ready", index_status: "ready", method: "manual", candidates: [], error: null, lease_token: null, lease_expires_at: null });
+    if (!row) throw stale();
+    return toRecord(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    if (!UUID.test(id)) return;
+    const { error } = await this.mine().delete().eq("id", id).eq("owner_id", this.owner);
+    if (error) throw unavailable();
+  }
+
+  // No screenshots are stored yet, so there is never one to return.
+  async source(): Promise<never> {
+    throw new AppError("NOT_FOUND", "The original screenshot could not be found.", 404);
+  }
+
+  async beginProcess(id: string, revision: number): Promise<{ record: Recommendation; token: string }> {
+    const row = await this.current(id, revision);
+    if (row.method === "manual") throw new AppError("MANUAL_FIELDS_PRESERVED", "Manual details are already saved. They will not be overwritten by extraction.", 409);
+    if (row.lease_token && row.lease_expires_at && Date.parse(row.lease_expires_at) > Date.now()) throw new AppError("BUSY", "This source is already being processed.", 409, true);
+    const token = randomUUID();
+    const next = await this.swap(id, revision, { lease_token: token, lease_expires_at: new Date(Date.now() + LEASE_MS).toISOString(), status: "processing", error: null });
+    if (!next) throw stale();
+    return { record: toRecord(next), token };
+  }
+
+  async finishProcess(id: string, revision: number, token: string, candidates: Candidate[]): Promise<Recommendation> {
+    const row = await this.current(id, revision);
+    if (row.lease_token !== token || !row.lease_expires_at || Date.parse(row.lease_expires_at) < Date.now()) throw new AppError("STALE_PROCESS", "This extraction expired. Reopen the record and retry.", 409, true);
+    const next = await this.swap(id, revision, { ...settle(candidates), lease_token: null, lease_expires_at: null, error: null });
+    if (!next) throw stale();
+    return toRecord(next);
+  }
+
+  async failProcess(id: string, revision: number, token: string, message: string): Promise<void> {
+    const row = await this.row(id);
+    if (!row || row.revision !== revision || row.lease_token !== token) return;
+    await this.swap(id, revision, { status: "failed", error: message, lease_token: null, lease_expires_at: null });
+  }
+}

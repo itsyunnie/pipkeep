@@ -104,6 +104,16 @@ Re-running the same 40 sources with nothing else changed: supported fields corre
 
 Two things worth remembering. First, the fix had side effects: Haiku started calling trails a "park" because that word is among the examples, and Opus wrote "kitchen" for a restaurant whose name ends in Kitchen. Examples in a prompt get copied. Second, we resisted loosening two labels that looked too strict, so that the only difference between the rounds is the prompt. Both rounds cost about $1.10 in total, and the cheapest model ended within one field of the most expensive.
 
+## 26 November 2026 — records can live in Supabase Postgres (Claude Code)
+
+Yuxuan created the Supabase project and asked Claude Code to move records to it (issue #27). Claude Code first moved the existing store tests into one shared set that any store has to pass, ran it on the SQLite store, then wrote `lib/supabase-store.ts` and a migration with row-level security. The API routes now wait for the store, so either store fits behind them. The app itself still uses SQLite: the Supabase store needs a signed-in user, which arrives with sign-in (#25), and it refuses screenshots until private file storage exists (#28).
+
+Postgres over Supabase's API has no multi-step transactions, so every write names the revision it read and the database applies it only if the row still has that revision. A test with two simultaneous edits and two simultaneous extraction starts checks that exactly one wins.
+
+The migration was tried on a throwaway local Postgres (PGlite, with stand-ins for Supabase's users and roles) before it touched the real project, then run in the project's SQL Editor by Claude Code at Yuxuan's request. `pnpm test:supabase` creates two throwaway users, runs the 21 shared tests as those users, and asks the database directly as the other user and as a signed-out visitor: 27 tests pass on the real project, and the users are deleted afterwards. The first real run failed two checks because Claude Code's own test left one user a row of their own; the test was fixed, not the store. Two deliberate breakages (ignoring the revision, listing oldest first) were each caught.
+
+Not done or not covered: GitHub Actions has no keys, so these tests run only on a machine that has them; they run against the team's only project; a library of more than 1,000 records is read in pages but that path is untested; the extraction lease still uses the app server's clock.
+
 ## 4 December 2026 — extraction review fixes (Codex)
 
 Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.

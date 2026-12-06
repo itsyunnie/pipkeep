@@ -75,6 +75,8 @@ pnpm build
 pnpm eval:search
 ```
 
+`pnpm test:supabase` runs the store tests against a real Supabase project, plus checks that the database itself keeps users apart. It needs the three Supabase values from `.env.example` in `.env.local` and the table from `supabase/migrations/` (paste the file into the project's SQL Editor and run it). It creates two throwaway users and deletes them afterwards. It does not run in GitHub Actions, which has no keys.
+
 Typecheck, unit coverage, browser tests and build also run in GitHub Actions on every pull request. Browser tests use installed Google Chrome, port 3100, a separate build directory and a fresh `pipkeep-e2e-*` directory in the operating system's temporary folder; they do not delete your demo data. If Chrome is unavailable, install it before running browser tests. The commands avoid Unix-only test launchers, but Windows execution has not yet been independently verified. Coverage measures `lib/` unit-test code only, not UI coverage or model quality.
 
 ## Search evaluation
@@ -121,6 +123,8 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 
 - `app/api/`: HTTP validation and API routes.
 - `lib/store.ts`: SQLite persistence, immutable files, revision/lease guards and cleanup. Every record has an owner, and each owner can only reach their own records.
+- `lib/supabase-store.ts`: the same store on Supabase Postgres, for the deployed app. Not used by the app until sign-in lands; screenshots are not stored there yet.
+- `supabase/migrations/`: the Postgres table and its row-level security rules.
 - `lib/auth.ts`: says which owner a request belongs to. There is no sign-in yet, so it is always the single local owner.
 - `lib/search.ts`: deterministic normalized keyword ranking.
 - `lib/extraction.ts`: optional Claude integration, isolated from manual operation.
