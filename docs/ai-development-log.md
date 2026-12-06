@@ -64,6 +64,14 @@ Tests were written first and failed for the expected reason (both users saw both
 
 Not done here: there is still no sign-in and no 401 for signed-out requests, so this is not yet production authorization.
 
+## 22 November 2026 — extraction scoring tool (Claude Code)
+
+Yuxuan asked where the course requires real people or real data. Claude Code checked the Final requirements and the Technical Specification: the course only asks for automated tests, while the real sources and the five-user study are our own spec's targets. We agreed to finish the synthetic side first and keep real examples for the held-out set, so they are not seen while tuning.
+
+Claude Code then wrote `evals/extraction/run.ts` and a 30-note development set with labels. The tests were written before the tool. Six deliberate breakages of the scoring (for example, letting an empty output pass, or not counting a missed recommendation) were each caught by at least one test. No model key was available, so **no extraction result was measured**; the tool refuses to run without a key instead of printing made-up numbers.
+
+Labelling by the note's text showed that some fields in the search development set are not in the notes (for example a city for the cinema). The extraction labels mark those as unsupported; the search set was left unchanged so its Alpha baseline still holds.
+
 ## 22 November 2026 — extraction moved from OpenAI to Claude (Claude Code)
 
 Walking through the app showed that a saved screenshot stays empty and unsearchable until someone types its details, because extraction had never run on a real model: neither of us had an OpenAI key. Yuxuan has Claude API credit, so Claude Code replaced the OpenAI call in `lib/extraction.ts` with the Anthropic SDK (issue #24). The prompt, the output schema and the review rules are unchanged; only the provider call, the error mapping and the key names differ.
@@ -78,6 +86,24 @@ With Yuxuan's key in `.env.local`, Claude Code made the project's first real mod
 
 The walk-through also showed that extraction only ran when someone opened the record and pressed a button, which does not match the proposal's "without manual organizing". A capture is now read once, automatically, right after it is saved. The browser test for this stubs the two AI answers, because the test suite runs without a key; the real path was checked by hand with a typed note, which came back filled in without pressing anything.
 
+## 22 November 2026 — screenshots in the evaluation and a first model comparison (Claude Code)
+
+Yuxuan pointed out that the scoring tool only covered typed notes, while screenshots are the main way into the product. Claude Code added 10 mock chat screenshots to the development set, each drawn from a chat stored next to it, and the tool now reports notes and screenshots separately and adds up token use.
+
+With Yuxuan's agreement to spend about half a dollar, the same 40 sources were run once on three models. Opus 5.5: 97.3% of supported fields correct, 2.4% unsupported, $0.35. Sonnet 5.5: 94.6% and 6.8%, $0.18. Haiku 5.5: 95.9% and 4.8%, $0.01. The score reports are in `evals/extraction/results/`; structured responses were not retained.
+
+What the numbers changed in our thinking: the cheapest model is close to the most expensive one on this set, and the commonest error for all three is a dish written into the category field, because the prompt never says what a category is. That is a prompt problem to fix and re-measure, not a reason to pay for a bigger model. The limits are written next to the results: one run each, synthetic sources, AI-assisted labels, and not the held-out set.
+
+## 22 November 2026 — one prompt change, measured before and after (Claude Code)
+
+The first run showed the same mistake on all three models: a dish in the category field. The extraction prompt said only "location, category, and reason must be explicitly supported" and never defined a category.
+
+Prompt sentence added: "category is the general kind of place in a word or two (for example restaurant, café, bakery, bar, bookshop, park, cinema); fill it only when the source names the kind of place or the place's own name contains it. A dish, drink or cuisine is not a category and belongs in reason."
+
+Re-running the same 40 sources with nothing else changed: supported fields correct went from 97.3% to 100.0% on Opus 5.5, 94.6% to 96.6% on Sonnet 5.5 and 95.9% to 99.3% on Haiku 5.5; unsupported fields fell from 2.4% to 0.6%, 6.8% to 3.0% and 4.8% to 1.7%.
+
+Two things worth remembering. First, the fix had side effects: Haiku started calling trails a "park" because that word is among the examples, and Opus wrote "kitchen" for a restaurant whose name ends in Kitchen. Examples in a prompt get copied. Second, we resisted loosening two labels that looked too strict, so that the only difference between the rounds is the prompt. Both rounds cost about $1.10 in total, and the cheapest model ended within one field of the most expensive.
+
 ## 4 December 2026 — extraction review fixes (Codex)
 
 Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
@@ -85,3 +111,7 @@ Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 li
 ## 4 December 2026 — delayed configuration (Codex)
 
 A browser regression showed that a new capture was not read if the AI configuration arrived after its dialog opened. The dialog now waits for configuration and skips automatic extraction once the user starts editing. Loading the configuration separately also keeps an older library response from hiding a newly saved capture. Browser checks cover delayed configuration, unsaved and saved manual details, and reopening without another extraction.
+
+## 4 December 2026 — extraction label review (Codex)
+
+The category labels did not match the revised prompt: every category was optional, and some accepted a dish, cuisine or guessed place type. Codex corrected the labels and added checks for omitted explicit categories and inferred types. Completed evaluation runs now keep structured responses, the prompt and labels locally for rescoring. The November results remain marked as historical; no new model calls were made for this review.
