@@ -189,3 +189,7 @@ Yiyun asked Codex to finish the available Final preparation and list the work th
 Yiyun asked Codex to fix a review finding: after extraction failed, the dialog could adopt a newer revision while keeping old fields and overwrite another tab's edits. Conflicts and failed refreshes now require an explicit reload. Ordinary provider failures still allow manual organization when the saved fields have not changed.
 
 Typecheck and eight focused browser scenarios pass, including two-tab edits, failed reloads, manual recovery and delayed configuration. CRUD uses the real local store; model responses are stubbed. The first run exposed a broad alert locator and development compilation delays. The locator was scoped to the dialog, and the same timeout settings passed after warming the local routes.
+
+## 6 December 2026 — production checks (Codex)
+
+Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; app sign-up, live model calls, redeploy persistence and Yuxuan's browser acceptance in #30 remain open.
