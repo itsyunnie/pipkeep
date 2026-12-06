@@ -72,7 +72,16 @@ SDK usage was checked against the installed package's types instead of memory. T
 
 The stored label for extracted records changed from `openai` to `ai`. The automated provider tests mock the SDK: typecheck, 112 unit tests, 9 browser scenarios and the build passed. PR #33 also records three real calls on synthetic screenshots, including English, Chinese and a mixed recommendation/warning source. Real-phone screenshots and held-out quality testing remain pending.
 
+## 22 November 2026 — first real extraction, then automatic reading (Claude Code)
+
+With Yuxuan's key in `.env.local`, Claude Code made the project's first real model calls. Three generated chat screenshots (English, Chinese with small talk, one recommendation plus one warning) were read correctly in about three seconds each, and upload → extract → search worked through the running app. The same request cost about 1.2 cents on Opus 5.5, 0.6 on Sonnet 5.5 and 0.03 on Haiku 5.5. This is a smoke test on three clean images, not a measured accuracy; one screenshot got a different category on a second run.
+
+The walk-through also showed that extraction only ran when someone opened the record and pressed a button, which does not match the proposal's "without manual organizing". A capture is now read once, automatically, right after it is saved. The browser test for this stubs the two AI answers, because the test suite runs without a key; the real path was checked by hand with a typed note, which came back filled in without pressing anything.
 
 ## 4 December 2026 — extraction review fixes (Codex)
 
 Review found that an accepted 10 MB upload could exceed Claude's 10 MB base64 limit, and a long screenshot could exceed its 8,000 px edge limit. The adapter now prepares a bounded inference copy and leaves the original untouched. It also checks refusals before parsing JSON, since the SDK's parse helper tries to parse plain-text refusals. Regression tests cover both image limits and a refusal through the real SDK with a mocked HTTP response. Typecheck, 122 unit tests and the production build pass. No live model calls were made for these fixes.
+
+## 4 December 2026 — delayed configuration (Codex)
+
+A browser regression showed that a new capture was not read if the AI configuration arrived after its dialog opened. The dialog now waits for configuration and skips automatic extraction once the user starts editing. Loading the configuration separately also keeps an older library response from hiding a newly saved capture. Browser checks cover delayed configuration, unsaved and saved manual details, and reopening without another extraction.
