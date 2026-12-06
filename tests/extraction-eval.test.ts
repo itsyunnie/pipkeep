@@ -152,10 +152,25 @@ describe("extraction scoring", () => {
       await expect(evaluate(shot(), returns(candidate(right)), { dir: tmpdir() })).rejects.toThrow();
     });
 
+    it("scores a real screenshot, which has no drawn chat, and sends a JPG as a JPG", async () => {
+      const seen: unknown[] = [];
+      const real = { description: "test", sources: [
+        { id: "p1", kind: "clear", image: "screenshots/shot.png", expected: [gold] },
+        { id: "p2", kind: "clear", image: "screenshots/photo.jpg", expected: [gold] },
+      ] };
+      const summary = await withFile(dir => {
+        writeFileSync(join(dir, "screenshots/photo.jpg"), png);
+        return evaluate(real, source => { seen.push(source.image?.mimeType); return { candidates: [candidate(right)] }; }, { dir });
+      });
+      expect(seen).toEqual(["image/png", "image/jpeg"]);
+      expect(summary.byModality.image).toMatchObject({ sources: 2, correct: 8 });
+    });
+
     it.each([
       shot({ note: "also a note" }),
-      shot({ chat: undefined }),
+      { description: "test", sources: [{ id: "n2", kind: "clear", note: "A note.", chat, expected: [gold] }] },
       shot({ image: "../outside.png" }),
+      shot({ image: "screenshots/shot.gif" }),
       { description: "test", sources: [{ id: "n1", kind: "clear", expected: [gold] }] },
     ])("rejects a source that is not exactly one note or one screenshot %#", async input => {
       await expect(withFile(dir => evaluate(input, returns(), { dir }))).rejects.toThrow();

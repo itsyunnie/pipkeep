@@ -1,0 +1,99 @@
+{
+  "description": "One plausible wording for each study search task, used only to check before the sessions that every task has the intended answer in the fixed library. Participants choose their own words; these are not what they type and not an evaluation set.",
+  "queries": [
+    {
+      "id": "practice",
+      "kind": "exact",
+      "query": "pizza",
+      "expected": [
+        "s13"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": [],
+      "note": "Practice task, not timed and not in set A or B."
+    },
+    {
+      "id": "A1",
+      "kind": "paraphrase",
+      "query": "bakery Dana said to get to early",
+      "expected": [
+        "s05"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "A2",
+      "kind": "paraphrase",
+      "query": "old movies with live music",
+      "expected": [
+        "s11"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "A3",
+      "kind": "mistaken",
+      "query": "Hannah's bookshop in Berkeley",
+      "expected": [
+        "s08"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "berkeley"
+      ],
+      "note": "The bookshop Hannah recommended is in Alameda."
+    },
+    {
+      "id": "A4",
+      "kind": "no-answer",
+      "query": "sushi",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    },
+    {
+      "id": "B1",
+      "kind": "paraphrase",
+      "query": "seafood by the water Marcus mentioned",
+      "expected": [
+        "s02"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "B2",
+      "kind": "paraphrase",
+      "query": "place to sweat and relax on a weekday morning",
+      "expected": [
+        "s12"
+      ],
+      "expectedOutcome": "close",
+      "requiredConflicts": []
+    },
+    {
+      "id": "B3",
+      "kind": "mistaken",
+      "query": "Wei Lin's hot pot place in San Francisco",
+      "expected": [
+        "s07"
+      ],
+      "expectedOutcome": "partial",
+      "requiredConflicts": [
+        "san",
+        "francisco"
+      ],
+      "note": "The hot pot place Wei Lin recommended is in San Mateo."
+    },
+    {
+      "id": "B4",
+      "kind": "no-answer",
+      "query": "climbing gym",
+      "expected": [],
+      "expectedOutcome": "none",
+      "requiredConflicts": []
+    }
+  ]
+}

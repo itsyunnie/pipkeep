@@ -1,0 +1,132 @@
+{
+  "description": "The three capture tasks every participant does: two notes and one screenshot, all fictional. The labels let the extraction of these captures be scored afterwards; they are study fixtures, not held-out sources.",
+  "sources": [
+    {
+      "id": "capture-1",
+      "kind": "clear",
+      "note": "Jo: you have to try Golden Gate Dumpling Kitchen in the Richmond, the soup dumplings are unreal",
+      "expected": [
+        {
+          "positive": true,
+          "fields": {
+            "item": {
+              "accept": [
+                "Golden Gate Dumpling Kitchen"
+              ]
+            },
+            "recommender": {
+              "accept": [
+                "Jo"
+              ]
+            },
+            "location": {
+              "accept": [
+                "the Richmond",
+                "Richmond"
+              ]
+            },
+            "category": null,
+            "reason": {
+              "mentions": [
+                "soup dumplings"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "capture-2",
+      "kind": "clear",
+      "note": "Sam: Larkspur Creamery in Mill Valley has brown butter ice cream, go before sunset",
+      "expected": [
+        {
+          "positive": true,
+          "fields": {
+            "item": {
+              "accept": [
+                "Larkspur Creamery"
+              ]
+            },
+            "recommender": {
+              "accept": [
+                "Sam"
+              ]
+            },
+            "location": {
+              "accept": [
+                "Mill Valley"
+              ]
+            },
+            "category": null,
+            "reason": {
+              "mentions": [
+                "brown butter ice cream"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "capture-3",
+      "kind": "clear",
+      "image": "screenshots/capture-3.png",
+      "chat": {
+        "title": "Ines",
+        "statusBar": true,
+        "messages": [
+          {
+            "from": "Ines",
+            "lines": [
+              "we finally went to Casa Azul Tapas",
+              "in the Mission last night"
+            ]
+          },
+          {
+            "from": "Ines",
+            "lines": [
+              "get the patatas bravas",
+              "and sit at the bar"
+            ]
+          },
+          {
+            "from": "me",
+            "lines": [
+              "saving this"
+            ]
+          }
+        ]
+      },
+      "expected": [
+        {
+          "positive": true,
+          "fields": {
+            "item": {
+              "accept": [
+                "Casa Azul Tapas"
+              ]
+            },
+            "recommender": {
+              "accept": [
+                "Ines"
+              ]
+            },
+            "location": {
+              "accept": [
+                "the Mission",
+                "Mission"
+              ]
+            },
+            "category": null,
+            "reason": {
+              "mentions": [
+                "patatas bravas"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
