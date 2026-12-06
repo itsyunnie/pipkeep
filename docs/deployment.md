@@ -5,7 +5,7 @@ Status on 6 December 2026: the repository is public and `main` contains the clou
 ## Before deploying the app
 
 - Done: #33 to #39 and #41 are merged, with the combined checks passing on `main`.
-- Accept the invitation to the team's existing Supabase organization. Do not create another project or rerun the existing records/vector migrations.
+- Done: Yiyun accepted the invitation to the team's existing Supabase organization. The shared project is healthy and its `sources` bucket is private, with a 10 MB limit and three storage policies.
 - Done: all four files in `supabase/migrations/` are applied to the shared project, and `pnpm test:supabase` passes there. Do not rerun them.
 - Done: "Confirm email" is turned off in the shared project. Supabase's built-in mail only delivers to addresses in the project's team, at 2 emails an hour, so outside users could not have confirmed. A new account can sign in straight away; the email address is not verified.
 
