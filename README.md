@@ -130,7 +130,7 @@ These are development results, not acceptance results: the records are synthetic
 
 ## Extraction evaluation
 
-`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models. Completed runs save the structured responses, prompt, labels and scores in `.data/evals/` for rescoring; this folder stays local. Review any outputs before sharing them.
+`pnpm eval:extraction` sends each source in `evals/extraction/dev-set.json` to the configured model and scores the fields it returns. It reads the key from `.env.local`; without one it measures nothing and says so. Set `ANTHROPIC_MODEL` to compare models. A dataset file can be given as an argument; its screenshots are read from that file's own folder. Completed runs save the structured responses, prompt, labels and scores in `.data/evals/` for rescoring; this folder stays local. Review any outputs before sharing them. The responses of the 4 December development runs, which use only synthetic sources, are committed next to their score reports in `evals/extraction/results/`.
 
 The set has 40 synthetic sources: the 20 notes of the search set, 10 harder notes, and 10 mock chat screenshots (missing fields, a warning, hearsay, several places in one message, a group chat, no recommendation, an instruction hidden in the message, Chinese, screen clutter). Labels follow the source only. The two rates and their targets come from the Technical Specification:
 
@@ -158,7 +158,7 @@ Historical scores under the original category labels, measured on 22 November 20
 | `claude-haiku-5-5` | 1 | 95.9% | 4.8% | 1.5 s | $0.01 |
 | `claude-haiku-5-5` | 2 | 99.3% | 1.7% | 1.4 s | $0.01 |
 
-The category labels were corrected on 4 December: explicit place types now count as required, and dishes, cuisines and guessed types are unsupported. The old runs kept score reports but not structured responses, so these numbers cannot be rescored and must not be used as current accuracy. A new model run is still needed.
+The category labels were corrected on 4 December: explicit place types now count as required, and dishes, cuisines and guessed types are unsupported. The old runs kept score reports but not structured responses, so these numbers cannot be rescored and must not be used as current accuracy. The current numbers are the 4 December rerun above.
 
 These are development-set numbers from synthetic sources, and the prompt was changed after looking at the same sources, so they are not the held-out acceptance result. Reasons are checked by key phrase, so an invented detail inside an otherwise correct reason is not caught.
 

@@ -158,6 +158,13 @@ export async function evaluate(input: unknown, extract: ExtractFn, options: { di
   };
 }
 
+// Scores the dataset in `file`. Its screenshots are read from the folder that file is in,
+// so a second dataset never picks up the development set's images of the same name.
+export async function evaluateFile(file: string, extract: ExtractFn): Promise<{ dataset: string; summary: Summary }> {
+  const dataset = readFileSync(file, "utf8");
+  return { dataset, summary: await evaluate(JSON.parse(dataset), extract, { dir: dirname(resolve(file)) }) };
+}
+
 export function targetFailures(summary: Summary): string[] {
   const failures: string[] = [];
   if (summary.errors) failures.push("failed requests");
@@ -193,10 +200,9 @@ if (process.argv[1] && process.argv[1].endsWith("extraction/run.ts")) void (asyn
   }
   try {
     const file = process.argv[2] ?? resolve(process.cwd(), "evals/extraction/dev-set.json");
-    const dataset = readFileSync(file, "utf8");
     const model = process.env.ANTHROPIC_MODEL?.trim() || EXTRACTION_MODEL;
     const startedAt = new Date().toISOString();
-    const summary = await evaluate(JSON.parse(dataset), source => extractSource({ note: source.note, image: source.image }));
+    const { dataset, summary } = await evaluateFile(file, source => extractSource({ note: source.note, image: source.image }));
     // Keep responses with the labels and prompt used for this run, so a label fix can be rescored.
     // Local by default: real sources and model responses must not be published automatically.
     const outputFile = resolve(process.cwd(), ".data/evals", `extraction-${startedAt.replace(/[:.]/g, "-")}.json`);
