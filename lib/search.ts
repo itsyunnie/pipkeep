@@ -15,7 +15,14 @@ function contains(text:string,term:string,allowPlural=true):boolean{
 // A note the user typed is their own text, so it is searchable before it is organized.
 // Sources waiting on unconfirmed AI suggestions stay out until someone confirms them.
 function plainNote(r:Recommendation):boolean{return r.status!=="ready"&&r.method!=="ai"&&!r.candidates.length&&!!r.source.original_note?.trim();}
+export const RESULT_LIMIT=20;
+// What a search page shows: the best matches, up to the limit.
 export function rankRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
+  const all=rankAllRecords(records,query,category);
+  return {...all,results:all.results.slice(0,RESULT_LIMIT)};
+}
+// Every matching record, in order. Hybrid search re-ranks these, so the limit must not be applied before it does.
+export function rankAllRecords(records:Recommendation[],query:string,category?:string):SearchResponse {
   const {searched,degraded}=searchScope(records,category);
   const terms=queryTerms(query);
   if(!terms.length)return {outcome:degraded?"unavailable":"none",results:[],degraded,search_mode:"keyword"};
@@ -28,7 +35,7 @@ export function rankRecords(records:Recommendation[],query:string,category?:stri
     const hit:SearchHit={record,match:missing.length?"partial":"close",matched_terms,conflicts:missing.length?[`Not found in this saved source: ${missing.join(", ")}`]:[]};
     return {hit,score,exactTerms,coverage:matched_terms.length/terms.length};
   }).filter(r=>r.score>0).sort((a,b)=>b.coverage-a.coverage||b.exactTerms-a.exactTerms||b.score-a.score||b.hit.record.created_at.localeCompare(a.hit.record.created_at)||a.hit.record.id.localeCompare(b.hit.record.id));
-  const results=ranked.slice(0,20).map(r=>r.hit);
+  const results=ranked.map(r=>r.hit);
   return {outcome:results.length?results[0].match:degraded?"unavailable":"none",results,degraded,search_mode:"keyword"};
 }
 // Which records a search looks at, and whether leaving the others out makes the answer incomplete.
