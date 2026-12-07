@@ -215,3 +215,7 @@ The branch passes 294 unit tests and typecheck; 32 hosted tests are skipped. Fou
 ## 6 December 2026 — first-use and text-size review (Codex)
 
 Codex checked PR #51 at 320, 390 and 1440 pixels, including empty and populated libraries, no search results, capture errors, candidates, extraction errors and deletion. The local cloud fixture also covered login and signed-in headers. These browser viewport checks passed; no physical phone or Safari check was made. One existing test sometimes closed before its delete request finished, so it now waits for the dialog to close. The final local browser run passed all 19 tests; the five Auth/Storage fixture tests also passed.
+
+## 6 December 2026 — Final handoff update (Codex)
+
+Codex updated the agent handoff and report checklist to the current cloud stack and the newer 4+ page brief plus 1–2 page reflection requirement. The deployment notes now record the live synthetic extraction checks, matched keyword/hybrid environments at `1b551e3`, and the separate 20-attempt endpoint-limit check. Four inspected screenshots show fictional app data; no participant results were added. The study instructions now link both public conditions and require freezing their common commit before sessions. Documentation links and diffs were checked; these edits do not change application behavior.
