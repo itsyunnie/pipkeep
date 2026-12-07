@@ -199,3 +199,7 @@ Typecheck and eight focused browser scenarios pass, including two-tab edits, fai
 Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; production sign-up, live model calls and both teammates’ browser acceptance in #30 remain open.
 
 A later actual production redeploy at `3059e9e` passed 33 separate checks: the note ID/revision/fields, screenshot ID and original bytes, and user-scoped quota date/count stayed unchanged. Deletion, sign-out and cleanup passed afterwards. This used the quota RPC and no provider calls; the deployed extraction allowance/429 flow remains to be checked.
+
+## 6 December 2026 — first-use and text-size review (Codex)
+
+Codex checked PR #51 at 320, 390 and 1440 pixels, including empty and populated libraries, no search results, capture errors, candidates, extraction errors and deletion. The local cloud fixture also covered login and signed-in headers. These browser viewport checks passed; no physical phone or Safari check was made. One existing test sometimes closed before its delete request finished, so it now waits for the dialog to close. The final local browser run passed all 19 tests; the five Auth/Storage fixture tests also passed.

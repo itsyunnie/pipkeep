@@ -236,6 +236,7 @@ for (const editing of ["none", "draft", "saved"] as const) {
     expect(calls).toBe(editing === "none" ? 1 : 0);
     await page.getByRole("button",{name:"Delete recommendation"}).click();
     await page.getByRole("button",{name:"Delete permanently"}).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 }
 test("search feedback follows the response mode and clears after a hybrid search",async({page,request})=>{
