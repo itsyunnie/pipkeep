@@ -68,3 +68,39 @@ input::placeholder,textarea::placeholder { color:#7e7489; }
 .auth-switch { margin-top:24px; font-size:13px; color:var(--muted); }.auth-switch .text-link { min-height:44px; padding:4px; font-size:13px; }.auth-card .success-message { line-height:1.6; }
 .signout { position:relative; }.signout .text-link { min-height:32px; }.signout [role=alert] { position:absolute; right:0; top:36px; width:240px; background:white; color:var(--danger); padding:12px; border:1px solid #eed0d5; border-radius:8px; z-index:3; font-size:12px; }
 @media(max-width:650px) { .auth-card { padding:28px 22px; }.auth-card h1 { font-size:26px; }.signout .text-link { min-height:44px; } }
+
+/* First use: three steps and one way to start. Shown only while nothing is saved. */
+.first-use { background:var(--white); border:1px solid #e0d9e9; border-radius:20px; padding:34px 36px 36px; }
+.first-use h2 { font-size:24px; line-height:1.3; font-weight:650; letter-spacing:-.5px; margin:0 0 20px; }
+.first-use-steps { list-style:none; margin:30px 0 0; padding:28px 0 0; border-top:1px solid var(--line); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; }
+.first-use-steps li { display:flex; gap:14px; align-items:flex-start; }
+.first-use-steps .step-number { flex:none; width:34px; height:34px; border-radius:50%; background:var(--lavender); color:var(--plum-dark); font-weight:700; font-size:16px; display:flex; align-items:center; justify-content:center; }
+.first-use-steps strong { display:block; font-size:17px; line-height:1.4; margin:4px 0 5px; }
+.first-use-steps p { margin:0; color:#665b72; font-size:15px; line-height:1.6; }
+.first-use .button { font-size:16px; min-height:50px; padding:13px 22px; }
+@media(max-width:850px) { .first-use-steps { grid-template-columns:1fr; gap:20px; } }
+@media(max-width:650px) { .first-use { padding:24px 20px 26px; border-radius:16px; }.first-use h2 { font-size:22px; margin-bottom:18px; }.first-use-steps { margin-top:24px; padding-top:22px; }.first-use-steps p { font-size:16px; }.first-use .button { width:100%; } }
+
+/* Text sizes. Nothing a person has to read is smaller than 14px; short labels and badges stop at 13px.
+   On a phone, reading text is 15px and anything typed into is 16px, which also stops iOS zooming on focus. */
+.page-heading p,.empty-state p,.record-note,.search-explainer,.search-data-notice,.search-summary,.incomplete-notice,
+.details-help,.dialog-intro,.source-caption,.source-assurance,.field-hint,.manual-mode,.extraction-controls>span,
+.match-detail,.candidate p,.candidate small,.error-message,.success-message,.toast,.sample-disclosure,
+.library-footer,.library-footer .text-link,.upload-zone span,.attached-file span,.delete-confirm>p,
+.signout [role=alert],.sidebar-note>span,.brand-description,.local-status span,.auth-switch,.auth-switch .text-link { font-size:14px; }
+.button,.add-button,.empty-state .button,.search-button,.text-link,.delete-link,.source-open,.nav-item,
+.field label,.field-label,.candidates>strong,.attached-file strong,.upload-zone strong,.local-status strong,
+.source-panel h3,.details-title h3,.candidate>span { font-size:14px; }
+.breadcrumb,.record-location,.recommender,.record-count,.detail-meta,.filter-chip,.source-kind,.capture-divider,
+.required-label,.nav-count,.avatar,.alpha-badge,.sample-label,.review-label,.match-label { font-size:13px; }
+.field input,.field textarea,.search-bar input,.search-bar input::placeholder { font-size:15px; }
+@media(max-width:650px) {
+  .page-heading p,.empty-state p,.record-note,.search-explainer,.search-data-notice,.search-summary,.incomplete-notice,
+  .details-help,.dialog-intro,.source-caption,.source-assurance,.field-hint,.manual-mode,.extraction-controls>span,
+  .match-detail,.candidate p,.error-message,.success-message,.toast { font-size:15px; }
+  .button,.add-button,.empty-state .button,.search-button,.nav-item { font-size:15px; }
+  .field input,.field textarea,.search-bar input { font-size:16px; }
+  .search-bar input::placeholder { font-size:15px; }
+  .filter-chip,.breadcrumb,.record-location,.recommender,.source-kind,.record-count,.detail-meta { font-size:14px; }
+  .search-explainer { flex-direction:column; gap:2px; }
+}
