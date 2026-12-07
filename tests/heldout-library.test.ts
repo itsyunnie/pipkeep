@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import run from "../evals/extraction/results/2026-12-04-dev-labels2-claude-opus-5-5-responses.json";
 import study from "../evals/search/dev-set.json";
 import { libraryFromRun } from "../evals/acceptance/build-library";
-import { evaluate, format, toRecommendation, validateSet } from "../evals/search/run";
+import { evaluate, format, replaceQueries, toRecommendation, validateSet } from "../evals/search/run";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -90,5 +90,12 @@ describe("building a search library from a saved extraction run", () => {
       expect(artifact.skipped).toEqual(built.skipped);
       expect(artifact.records).toEqual(built.records);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it("does not let a query file replace the frozen library with reference records", () => {
+    const library = { description: "frozen", ...built };
+    const queries = [{ id: "h1", kind: "exact", query: "Juniper Noodles", expected: ["r01"], expectedOutcome: "close", requiredConflicts: [] }];
+    expect(replaceQueries(library, { description: "new queries", queries })).toMatchObject({ ...built, queries });
+    expect(() => replaceQueries(library, { queries, records: study.records, skipped: [] })).toThrow();
   });
 });

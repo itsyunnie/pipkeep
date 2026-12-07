@@ -192,7 +192,7 @@ Yiyun asked Codex to act on the plan to collect real examples during the five-us
 
 Codex reviewed PR #50 and found that queries for skipped extraction sources were rejected by the scorer, which made it impossible to keep their misses in the denominator. The library now retains every skipped or missing source ID, rejects collisions with distractors and supports an all-skipped run. Retrieval on accepted records is reported separately from full-response acceptance; an incomplete library cannot earn successful no-answer credit. The primary planned library uses only held-out real sources, with synthetic distractors available as a separate optional check.
 
-The branch passes 282 unit tests and typecheck; 32 hosted tests are skipped. Six new regression cases use saved development output and offline search, including the actual CLI artifact. No new held-out data, participant results or provider calls were introduced.
+The branch passes 283 unit tests and typecheck; 32 hosted tests are skipped. Seven new regression cases use saved development output and offline search, including the actual CLI artifact and refusing a query file that would replace the frozen records. No new held-out data, participant results or provider calls were introduced.
 
 ## 6 December 2026 — extraction recovery (Codex)
 

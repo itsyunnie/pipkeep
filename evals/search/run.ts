@@ -56,6 +56,10 @@ export type Summary = {
   partial: number; partialQuality: number; wrongClose: number; quality: number; errors: number; skippedSources: number; results: QueryResult[];
 };
 export function validateSet(set: unknown): EvalSet { return setSchema.parse(set); }
+export function replaceQueries(library: Record<string, unknown>, input: unknown): EvalSet {
+  const queries = z.object({ description: text.optional(), queries: z.array(querySchema).min(1) }).strict().parse(input);
+  return validateSet({ ...library, ...queries });
+}
 
 export function toRecommendation(r: EvalRecord): Recommendation {
   return {
@@ -168,7 +172,7 @@ async function main() {
   const files = args.filter(arg => !arg.startsWith("--"));
   const first = JSON.parse(readFileSync(files[0] ?? resolve(process.cwd(), "evals/search/dev-set.json"), "utf8"));
   // A second file replaces the queries and keeps the records: `run.ts dev-set.json check-queries.json`.
-  const input: unknown = files[1] ? { ...first, ...JSON.parse(readFileSync(files[1], "utf8")) } : first;
+  const input: unknown = files[1] ? replaceQueries(first, JSON.parse(readFileSync(files[1], "utf8"))) : first;
   if (flags.has("--saved")) return evaluate(input, savedSearch(JSON.parse(readFileSync(SAVED, "utf8"))));
   if (!flags.has("--hybrid") && !flags.has("--similarities")) return evaluate(input);
   // Keyword search needs nothing else. The hybrid run first turns every record and query into a vector.
