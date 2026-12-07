@@ -16,8 +16,12 @@ export type BuiltLibrary = { records: EvalRecord[]; skipped: { id: string; reaso
 
 export function libraryFromRun(run: SavedRun, extra: EvalRecord[] = []): BuiltLibrary {
   const notes = new Map(run.dataset.sources.map(source => [source.id, source.note ?? null]));
+  if (notes.size !== run.dataset.sources.length || [...notes.keys()].some(id => !id.trim())) throw new Error("Duplicate or empty source IDs.");
   const records: EvalRecord[] = [], skipped: BuiltLibrary["skipped"] = [];
+  const seen = new Set<string>();
   for (const result of run.summary.results) {
+    if (!notes.has(result.id) || seen.has(result.id)) throw new Error("Unknown or duplicate extraction result ID.");
+    seen.add(result.id);
     const candidates = result.output?.candidates ?? [];
     if (result.error || !result.output) { skipped.push({ id: result.id, reason: "the extraction request failed" }); continue; }
     const saved = settle(candidates);
@@ -28,8 +32,14 @@ export function libraryFromRun(run: SavedRun, extra: EvalRecord[] = []): BuiltLi
     const { item, recommender, location, category, reason } = saved.fields;
     records.push({ id: result.id, item: item!, recommender, location, category, reason, note: notes.get(result.id) ?? null });
   }
-  const taken = new Set(records.map(record => record.id));
-  for (const record of extra) { if (taken.has(record.id)) throw new Error(`Record ID ${record.id} is in both libraries.`); records.push(record); }
+  for (const id of notes.keys()) if (!seen.has(id)) skipped.push({ id, reason: "no extraction result was saved" });
+  // A skipped source still owns its ID: a distractor must never receive credit for it.
+  const taken = new Set(notes.keys());
+  for (const record of extra) {
+    if (taken.has(record.id)) throw new Error(`Record ID ${record.id} is in both libraries or duplicated among distractors.`);
+    taken.add(record.id);
+    records.push(record);
+  }
   return { records, skipped };
 }
 
@@ -44,7 +54,7 @@ if (process.argv[1]?.endsWith("build-library.ts")) {
     // The library goes to standard output; the notes about it go to standard error, so the output can be saved to a file.
     for (const source of built.skipped) console.error(`skipped ${source.id}: ${source.reason}`);
     console.error(`${built.records.length} records, ${built.skipped.length} sources skipped`);
-    console.log(JSON.stringify({ description: `Library built from ${file}${other ? ` and ${other}` : ""}.`, records: built.records }, null, 2));
+    console.log(JSON.stringify({ description: `Automatically accepted extraction records${other ? " with fixed distractors" : ""}. Skipped sources remain in the scoring denominator.`, ...built }, null, 2));
   } catch (error) {
     console.error(`Could not build the library: ${error instanceof Error ? error.message : "unreadable input"}`);
     process.exit(1);

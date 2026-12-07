@@ -22,14 +22,18 @@ const querySchema = z.object({
   requiredConflicts: z.array(text), note: text.optional(),
 }).strict();
 const setSchema = z.object({
-  description: text, records: z.array(recordSchema).min(1), queries: z.array(querySchema).min(1),
+  description: text, records: z.array(recordSchema), queries: z.array(querySchema).min(1),
+  skipped: z.array(z.object({ id: text, reason: text }).strict()).default([]),
 }).strict().superRefine((set, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   const ids = new Set(set.records.map(r => r.id));
   if (ids.size !== set.records.length) fail("Duplicate record IDs");
+  const sourceIds = new Set([...ids, ...set.skipped.map(r => r.id)]);
+  if (sourceIds.size !== set.records.length + set.skipped.length) fail("Duplicate or overlapping skipped source IDs");
+  if (!sourceIds.size) fail("The library needs records or explicitly skipped sources");
   if (new Set(set.queries.map(q => q.id)).size !== set.queries.length) fail("Duplicate query IDs");
   for (const q of set.queries) {
-    if (new Set(q.expected).size !== q.expected.length || q.expected.some(id => !ids.has(id))) fail(`${q.id}: invalid gold IDs`);
+    if (new Set(q.expected).size !== q.expected.length || q.expected.some(id => !sourceIds.has(id))) fail(`${q.id}: invalid gold IDs`);
     if ((q.expectedOutcome === "none") !== (q.expected.length === 0) || (q.kind === "no-answer") !== (q.expectedOutcome === "none")) fail(`${q.id}: inconsistent no-answer label`);
     if ((q.kind === "mistaken") !== (q.expectedOutcome === "partial") || (q.expectedOutcome === "partial") !== (q.requiredConflicts.length > 0)) fail(`${q.id}: partial matches need conflict labels`);
   }
@@ -45,11 +49,11 @@ export type SearchFn = (records: Recommendation[], query: string) => SearchRespo
 export type QueryResult = {
   id: string; kind: EvalQuery["kind"]; query: string; expected: string[]; expectedOutcome: EvalQuery["expectedOutcome"];
   got: string[]; outcome: SearchResponse["outcome"] | "error"; top1: boolean; top3: boolean;
-  outcomeCorrect: boolean; conflictsCorrect: boolean; quality: boolean; falseAny: boolean; falseClose: boolean; wrongClose: boolean; error: string | null;
+  outcomeCorrect: boolean; conflictsCorrect: boolean; quality: boolean; falseAny: boolean; falseClose: boolean; wrongClose: boolean; incomplete: boolean; error: string | null;
 };
 export type Summary = {
   answerable: number; top1: number; top3: number; noAnswer: number; falseAny: number; falseClose: number;
-  partial: number; partialQuality: number; wrongClose: number; quality: number; errors: number; results: QueryResult[];
+  partial: number; partialQuality: number; wrongClose: number; quality: number; errors: number; skippedSources: number; results: QueryResult[];
 };
 export function validateSet(set: unknown): EvalSet { return setSchema.parse(set); }
 
@@ -71,7 +75,7 @@ export function evaluate(input: unknown, search: SearchFn = rankRecords): Summar
     const base: QueryResult = {
       id: q.id, kind: q.kind, query: q.query, expected: q.expected, expectedOutcome: q.expectedOutcome,
       got: [], outcome: "error", top1: false, top3: false, outcomeCorrect: false, conflictsCorrect: false,
-      quality: false, falseAny: false, falseClose: false, wrongClose: false, error: null,
+      quality: false, falseAny: false, falseClose: false, wrongClose: false, incomplete: set.skipped.length > 0, error: null,
     };
     try {
       const response = responseSchema.parse(search(records, q.query));
@@ -82,7 +86,8 @@ export function evaluate(input: unknown, search: SearchFn = rankRecords): Summar
           hits.some(hit => (hit.match === "partial") !== (hit.conflicts.length > 0))) throw new Error("Invalid search response");
       const top1 = q.expected.includes(got[0]);
       const top3 = got.slice(0, 3).some(id => q.expected.includes(id));
-      const outcomeCorrect = response.outcome === q.expectedOutcome;
+      // Ranking the accepted subset still measures retrieval, but cannot establish a complete response.
+      const outcomeCorrect = !base.incomplete && response.outcome === q.expectedOutcome;
       const conflictText = ` ${normalize(hits[0]?.conflicts.join(" ") ?? "")} `;
       const conflictsCorrect = q.requiredConflicts.every(term => conflictText.includes(` ${normalize(term)} `));
       const wrongClose = q.expectedOutcome === "partial" && hits.some(hit => hit.match === "close");
@@ -106,7 +111,7 @@ export function evaluate(input: unknown, search: SearchFn = rankRecords): Summar
     answerable: answerable.length, top1: answerable.filter(r => r.top1).length, top3: answerable.filter(r => r.top3).length,
     noAnswer: noAnswer.length, falseAny: noAnswer.filter(r => r.falseAny).length, falseClose: noAnswer.filter(r => r.falseClose).length,
     partial: partial.length, partialQuality: partial.filter(r => r.quality).length, wrongClose: partial.filter(r => r.wrongClose).length,
-    quality: results.filter(r => r.quality).length, errors: results.filter(r => r.error).length, results,
+    quality: results.filter(r => r.quality).length, errors: results.filter(r => r.error).length, skippedSources: set.skipped.length, results,
   };
 }
 
@@ -124,18 +129,20 @@ export function baselineFailures(summary: Summary, baseline: Baseline): string[]
   atLeast("partial quality", summary.partialQuality, summary.partial, baseline.partialQuality, baseline.partial);
   for (const key of ["falseAny", "falseClose", "wrongClose"] as const) if (summary[key] > baseline[key]) failures.push(`${key} increased`);
   if (summary.errors) failures.push("search errors");
+  if (summary.skippedSources) failures.push("incomplete library");
   return failures;
 }
 
 export function format(summary: Summary): string {
   const lines = summary.results.map(r => {
     const mark = r.error ? "ERROR" : r.expected.length ? (r.top1 ? "top1" : r.top3 ? "top3" : "MISS") : (r.falseAny ? "FALSE" : "none");
-    return `${r.id}  ${mark.padEnd(5)} ${r.outcome.padEnd(7)} ${r.quality ? "PASS" : "FAIL"} ${r.query.padEnd(44)} got ${r.got.join(",") || "-"}`;
+    return `${r.id}  ${mark.padEnd(5)} ${r.outcome.padEnd(7)} ${r.quality ? "PASS" : "FAIL"} ${r.query.padEnd(44)} got ${r.got.join(",") || "-"}${r.incomplete ? " (incomplete library)" : ""}`;
   });
   lines.push("", `Retrieval IDs: top-1 ${summary.top1}/${summary.answerable}, top-3 ${summary.top3}/${summary.answerable}`,
     `Full response (ID + outcome + conflict): ${summary.quality}/${summary.results.length}; partial cases ${summary.partialQuality}/${summary.partial}; wrong close ${summary.wrongClose}/${summary.partial}`,
     `Strict no-answer: false any ${summary.falseAny}/${summary.noAnswer}, false close ${summary.falseClose}/${summary.noAnswer}`,
     `Search errors: ${summary.errors}/${summary.results.length}`);
+  if (summary.skippedSources) lines.push(`Incomplete library: ${summary.skippedSources} skipped sources. Retrieval counts use the accepted subset; no full-response or successful no-answer credit is given.`);
   return lines.join("\n");
 }
 
@@ -184,7 +191,7 @@ if (process.argv[1] && process.argv[1].endsWith("run.ts")) {
   main().then(summary => {
     if (!summary) return;
     console.log(format(summary));
-    if (summary.errors) process.exitCode = 1;
+    if (summary.errors || summary.skippedSources) process.exitCode = 1;
   }).catch(error => {
     console.error(error instanceof AppError || (error instanceof Error && /^(Set VOYAGE|Saved similarities)/.test(error.message)) ? error.message : "Could not evaluate: invalid dataset or unreadable file.");
     process.exitCode = 1;

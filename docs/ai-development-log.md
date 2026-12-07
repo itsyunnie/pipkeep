@@ -188,6 +188,12 @@ Yiyun asked Codex to finish the available Final preparation and list the work th
 
 Yiyun asked Codex to act on the plan to collect real examples during the five-user study and reduce the Final evaluation size. Codex added a dated plan for ten new real sources and twenty queries, a blank source manifest and the agreed 7–8 December recruitment window. The original specification targets remain visible, and the smaller study does not count as meeting them. No participants, sources, labels or results were invented; recruitment, consent, human labelling and the actual runs remain to do.
 
+## 6 December 2026 — held-out library review (Codex)
+
+Codex reviewed PR #50 and found that queries for skipped extraction sources were rejected by the scorer, which made it impossible to keep their misses in the denominator. The library now retains every skipped or missing source ID, rejects collisions with distractors and supports an all-skipped run. Retrieval on accepted records is reported separately from full-response acceptance; an incomplete library cannot earn successful no-answer credit. The primary planned library uses only held-out real sources, with synthetic distractors available as a separate optional check.
+
+The branch passes 282 unit tests and typecheck; 32 hosted tests are skipped. Six new regression cases use saved development output and offline search, including the actual CLI artifact. No new held-out data, participant results or provider calls were introduced.
+
 ## 6 December 2026 — extraction recovery (Codex)
 
 Yiyun asked Codex to fix a review finding: after extraction failed, the dialog could adopt a newer revision while keeping old fields and overwrite another tab's edits. Conflicts and failed refreshes now require an explicit reload. Ordinary provider failures still allow manual organization when the saved fields have not changed.
