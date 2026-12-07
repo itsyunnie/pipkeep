@@ -21,7 +21,8 @@ const goldCandidate = z.object({
   positive: z.boolean(),
   fields: z.object({ item: accept, recommender: label, location: label, category: label, reason: label }).strict(),
 }).strict();
-// What a screenshot shows. make-screenshots.mjs draws the PNG from this; the model only ever gets the PNG.
+// What a drawn screenshot shows. make-screenshots.mjs draws the PNG from this; the model only ever gets the image.
+// A real screenshot has no `chat`.
 const chatSchema = z.object({
   title: text, group: z.boolean().optional(), statusBar: z.boolean().optional(),
   messages: z.array(z.object({ from: text.optional(), lines: z.array(text).min(1).optional(), time: text.optional() }).strict()).min(1),
@@ -29,7 +30,7 @@ const chatSchema = z.object({
 const sourceSchema = z.object({
   id: text,
   kind: z.enum(["clear", "missing", "negative", "ambiguous", "multiple", "none", "injection", "language"]),
-  note: text.optional(), image: z.string().regex(/^screenshots\/[\w-]+\.png$/).optional(), chat: chatSchema.optional(),
+  note: text.optional(), image: z.string().regex(/^screenshots\/[\w-]+\.(png|jpe?g)$/).optional(), chat: chatSchema.optional(),
   expected: z.array(goldCandidate), comment: text.optional(),
 }).strict();
 const setSchema = z.object({ description: text, sources: z.array(sourceSchema).min(1) }).strict().superRefine((set, ctx) => {
@@ -37,7 +38,7 @@ const setSchema = z.object({ description: text, sources: z.array(sourceSchema).m
   if (new Set(set.sources.map(s => s.id)).size !== set.sources.length) fail("Duplicate source IDs");
   for (const s of set.sources) {
     if (!s.note === !s.image) fail(`${s.id}: a source is either one note or one screenshot`);
-    if (!s.image !== !s.chat) fail(`${s.id}: a screenshot needs the chat it was drawn from, and a note must not have one`);
+    if (s.chat && !s.image) fail(`${s.id}: only a screenshot can have a chat it was drawn from`);
     if (s.expected.some(c => c.fields.item.optional)) fail(`${s.id}: the place name cannot be optional`);
     // Candidates are paired by place name, so two labels in one source must not share a spelling.
     const names = s.expected.flatMap(c => [...new Set(c.fields.item.accept.map(normalize))]);
@@ -56,7 +57,7 @@ const outputSchema = z.object({
 export type EvalSource = z.infer<typeof sourceSchema>;
 export type EvalSet = z.infer<typeof setSchema>;
 export type Output = { candidates: { fields: Record<FieldKey, string | null>; positive: boolean; evidence?: string }[]; transcript?: string; usage?: { input_tokens: number; output_tokens: number } };
-export type ExtractInput = { id: string; note: string | null; image?: { data: Buffer; mimeType: "image/png" } };
+export type ExtractInput = { id: string; note: string | null; image?: { data: Buffer; mimeType: "image/png" | "image/jpeg" } };
 export type ExtractFn = (source: ExtractInput) => Output | Promise<Output>;
 type Modality = "note" | "image";
 type Label = z.infer<typeof label>;
@@ -89,7 +90,7 @@ export async function evaluate(input: unknown, extract: ExtractFn, options: { di
   const dir = options.dir ?? resolve(process.cwd(), "evals/extraction");
   // Read every screenshot first: a missing file is a broken data set and must not be scored as a model failure.
   const inputs: ExtractInput[] = set.sources.map(s => s.image
-    ? { id: s.id, note: null, image: { data: readFileSync(join(dir, s.image)), mimeType: "image/png" } }
+    ? { id: s.id, note: null, image: { data: readFileSync(join(dir, s.image)), mimeType: s.image.endsWith(".png") ? "image/png" : "image/jpeg" } }
     : { id: s.id, note: s.note! });
   let inputTokens = 0, outputTokens = 0;
   const byField = Object.fromEntries(FIELD_KEYS.map(key => [key, zero()])) as Record<FieldKey, Counts>;

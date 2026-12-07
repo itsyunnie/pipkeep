@@ -200,6 +200,12 @@ Yiyun asked Codex to continue deployment and check the available cloud flows. Ve
 
 A later actual production redeploy at `3059e9e` passed 33 separate checks: the note ID/revision/fields, screenshot ID and original bytes, and user-scoped quota date/count stayed unchanged. Deletion, sign-out and cleanup passed afterwards. This used the quota RPC and no provider calls; the deployed extraction allowance/429 flow remains to be checked.
 
+## 6 December 2026 — study account recovery review (Codex)
+
+Codex reviewed PR #49 and fixed the study account tool before its next use. It now records creation intent and project/run provenance, writes the returned account ID before seeding, and keeps a private atomic journal through failures. Removal checks the exact account email and server-side marker, handles paginated screenshots, and verifies files, users and records are gone. An uncertain creation outcome or an older journal without provenance stops for inspection.
+
+The branch passes 294 unit tests and typecheck; 32 hosted tests are skipped. Fourteen new offline lifecycle tests cover interruption, wrong-project and non-study-account refusal, partial cleanup and silent no-op responses. No hosted accounts, credentials or model calls were used for this review.
+
 ## 6 December 2026 — first-use and text-size review (Codex)
 
 Codex checked PR #51 at 320, 390 and 1440 pixels, including empty and populated libraries, no search results, capture errors, candidates, extraction errors and deletion. The local cloud fixture also covered login and signed-in headers. These browser viewport checks passed; no physical phone or Safari check was made. One existing test sometimes closed before its delete request finished, so it now waits for the dialog to close. The final local browser run passed all 19 tests; the five Auth/Storage fixture tests also passed.

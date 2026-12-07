@@ -1,0 +1,149 @@
+{
+  "description": "The fixed library every study account starts with: 16 fictional recommendations written for the five-user study. None is a real place or person, and none is in the development sets.",
+  "records": [
+    {
+      "id": "s01",
+      "item": "Saffron Lane",
+      "recommender": "Dana",
+      "location": "Oakland",
+      "category": "Restaurant",
+      "reason": "Lamb biryani; go on a weeknight.",
+      "note": "Dana: Saffron Lane in Oakland does the best lamb biryani. Go on a weeknight, weekends are packed."
+    },
+    {
+      "id": "s02",
+      "item": "Tidewater Oyster Bar",
+      "recommender": "Marcus",
+      "location": "Sausalito",
+      "category": "Restaurant",
+      "reason": "Happy-hour oysters right on the water.",
+      "note": "Marcus: Tidewater Oyster Bar in Sausalito has dollar oysters at happy hour and you sit right on the water."
+    },
+    {
+      "id": "s03",
+      "item": "Marigold Tea House",
+      "recommender": "Priyanka",
+      "location": "Oakland",
+      "category": "Café",
+      "reason": "Oolong flights; quiet room upstairs.",
+      "note": "Priyanka: Marigold Tea House in Oakland does oolong flights. The upstairs room is really quiet."
+    },
+    {
+      "id": "s04",
+      "item": "Nightjar Records",
+      "recommender": "Tomás",
+      "location": "Berkeley",
+      "category": "Record shop",
+      "reason": "Listening booths; big jazz section.",
+      "note": "Tomás: Nightjar Records in Berkeley still has listening booths, and the jazz section is huge."
+    },
+    {
+      "id": "s05",
+      "item": "Fennel & Rye",
+      "recommender": "Dana",
+      "location": "San Rafael",
+      "category": "Bakery",
+      "reason": "Cardamom buns sell out by ten.",
+      "note": "Dana: Fennel & Rye in San Rafael. Get the cardamom buns, they sell out by ten."
+    },
+    {
+      "id": "s06",
+      "item": "Redwood Bowl Trail",
+      "recommender": "Hannah",
+      "location": "Oakland hills",
+      "category": "Outdoors",
+      "reason": "Shaded loop, good on hot days.",
+      "note": "Hannah: Redwood Bowl trail up in the Oakland hills is a shaded loop, perfect when it's hot."
+    },
+    {
+      "id": "s07",
+      "item": "Lantern Alley Hot Pot",
+      "recommender": "Wei Lin",
+      "location": "San Mateo",
+      "category": "Restaurant",
+      "reason": "Spicy broth; book ahead for groups.",
+      "note": "Wei Lin: Lantern Alley Hot Pot in San Mateo, the spicy broth is serious. Book ahead if you bring a group."
+    },
+    {
+      "id": "s08",
+      "item": "Copper Kettle Books",
+      "recommender": "Hannah",
+      "location": "Alameda",
+      "category": "Bookshop",
+      "reason": "Wall of used travel books; shop cat.",
+      "note": "Hannah: Copper Kettle Books in Alameda has a wall of used travel books and a shop cat."
+    },
+    {
+      "id": "s09",
+      "item": "Blue Heron Kayaks",
+      "recommender": "Marcus",
+      "location": "Alameda",
+      "category": "Outdoors",
+      "reason": "Morning rentals; the water is calm then.",
+      "note": "Marcus: Rent from Blue Heron Kayaks in Alameda in the morning, the water is calm then."
+    },
+    {
+      "id": "s10",
+      "item": "Pico Verde",
+      "recommender": "Tomás",
+      "location": "Fruitvale",
+      "category": "Restaurant",
+      "reason": "Carnitas tacos; cash only.",
+      "note": "Tomás: Pico Verde in Fruitvale for carnitas tacos. Cash only."
+    },
+    {
+      "id": "s11",
+      "item": "The Velvet Reel",
+      "recommender": "Priyanka",
+      "location": "Berkeley",
+      "category": "Cinema",
+      "reason": "Silent films with a live pianist on Sundays.",
+      "note": "Priyanka: The Velvet Reel in Berkeley shows silent films with a live pianist on Sundays."
+    },
+    {
+      "id": "s12",
+      "item": "Juniper Bathhouse",
+      "recommender": "Hannah",
+      "location": "San Francisco",
+      "category": "Spa",
+      "reason": "Cedar sauna; weekday mornings are empty.",
+      "note": "Hannah: Juniper Bathhouse in SF has a cedar sauna. Weekday mornings are basically empty."
+    },
+    {
+      "id": "s13",
+      "item": "Motorino Slice",
+      "recommender": "Marcus",
+      "location": "Oakland",
+      "category": "Restaurant",
+      "reason": "Thin-crust pizza by the slice; open late.",
+      "note": "Marcus: Motorino Slice in Oakland does thin-crust slices and it's open late."
+    },
+    {
+      "id": "s14",
+      "item": "Glasshouse Plant Shop",
+      "recommender": "Dana",
+      "location": "Berkeley",
+      "category": "Shop",
+      "reason": "Cheap cuttings; they help you repot.",
+      "note": "Dana: Glasshouse Plant Shop in Berkeley sells cheap cuttings and they'll help you repot."
+    },
+    {
+      "id": "s15",
+      "item": "Ember & Ash",
+      "recommender": "Wei Lin",
+      "location": "San Francisco",
+      "category": "Bar",
+      "reason": "Smoky mezcal cocktails; tiny, go early.",
+      "note": "Wei Lin: Ember & Ash in SF for smoky mezcal cocktails. It's tiny, go early."
+    },
+    {
+      "id": "s16",
+      "item": "Harborlight Ramen",
+      "recommender": "Priyanka",
+      "location": "San Mateo",
+      "category": "Restaurant",
+      "reason": "Miso ramen; sit at the counter.",
+      "note": "Priyanka: Harborlight Ramen in San Mateo, get the miso ramen and sit at the counter."
+    }
+  ]
+}
