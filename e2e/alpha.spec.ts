@@ -2,6 +2,17 @@ import { test,expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { emptyFields } from "../lib/types";
 
+test("an empty library explains what to do and offers one way to start",async({page})=>{
+  await page.goto("/");
+  await expect(page.getByRole("heading",{name:"Start with something a friend sent you."})).toBeVisible();
+  await expect(page.getByRole("list",{name:"How it works"}).getByRole("listitem")).toHaveCount(3);
+  // One button, and nothing to search or filter until something is saved.
+  await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(1);
+  await expect(page.getByRole("search")).toHaveCount(0);
+  await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await expect(page.getByLabel("Original note",{exact:true})).toBeVisible();
+});
+
 test("note capture, durable reload, field edit, search, source and deletion",async({page})=>{
   const name=`Noodle House ${Date.now()}`;
   await page.goto("/");
