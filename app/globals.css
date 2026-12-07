@@ -132,3 +132,25 @@ p.search-explainer span,p.search-explainer span:last-child { white-space:normal;
   .incomplete-notice p { flex:1 1 220px; }
   .incomplete-notice .text-link { margin-left:28px; }
 }
+
+/* Record dialog: once AI has filled the details, reading again is a quiet link, not the main button. */
+.extraction-again { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; }
+.extraction-again .text-link { margin-left:0; padding-left:0; white-space:nowrap; }
+.extraction-again .text-link:disabled { opacity:.55; cursor:not-allowed; }
+.extraction-again>span { margin-top:0; }
+/* A message with several suggestions: which one is chosen, and the others once it is saved. */
+.candidates-hint { font-size:13px; line-height:1.5; color:var(--muted); margin:0 0 8px; }
+.candidate-chosen { border-color:var(--plum); background:var(--lavender); box-shadow:0 0 0 1px var(--plum) inset; }
+.also-here { margin-top:18px; }
+.also-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #eee9f3; }
+.also-item:first-of-type { border-top:0; }
+.also-item>div { min-width:0; }
+.also-item>div>span { font-weight:600; font-size:14px; color:var(--ink); }
+.also-item p { font-size:13px; line-height:1.5; color:var(--muted); margin-top:2px; }
+.also-item .button { flex:none; min-height:40px; padding:8px 14px; font-size:13px; }
+.also-saved { display:inline-flex; align-items:center; gap:6px; flex:none; color:#66854d; font-size:13px; }
+@media(max-width:650px) {
+  .also-item { flex-direction:column; align-items:stretch; }
+  .also-item .button { width:100%; min-height:44px; font-size:15px; }
+  .candidates-hint,.also-item p,.also-saved { font-size:14px; }
+}

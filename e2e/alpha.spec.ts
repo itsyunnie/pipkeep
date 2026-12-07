@@ -225,10 +225,53 @@ test("with AI connected, a new capture is read automatically; reopening it does 
   expect(calls).toBe(1);
   await page.getByRole("button",{name:"Done",exact:true}).click();
   await page.getByRole("button",{name:/Stubbed Noodle Bar/}).first().click();
-  await expect(page.getByRole("button",{name:"Extract from original"})).toBeVisible();
+  // Once AI has filled the record, reading again is a quiet link and the main button is gone.
+  await expect(page.getByRole("button",{name:"Read the original again"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Extract from original"})).toHaveCount(0);
   expect(calls).toBe(1);
   await page.getByRole("button",{name:"Delete recommendation"}).click();
   await page.getByRole("button",{name:"Delete permanently"}).click();
+});
+
+test("a message with two suggestions keeps one in this record and saves the other as its own",async({page,request})=>{
+  const tag=Date.now();
+  const first=`First Cafe ${tag}`, second=`Second Diner ${tag}`, warning=`Avoided Bar ${tag}`;
+  await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
+  await page.route("**/api/recommendations/*/process",async route=>{
+    const id=route.request().url().split("/").at(-2)!;
+    const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+    const candidate=(item:string,positive:boolean)=>({fields:{...emptyFields(),item,recommender:"Sam"},positive,evidence:`Sam mentioned ${item}`});
+    await route.fulfill({json:{record:{...record,status:"needs_review",method:"ai",candidates:[candidate(first,true),candidate(second,true),candidate(warning,false)]}}});
+  });
+  try {
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await page.getByLabel("Original note",{exact:true}).fill(`Sam: ${first} for coffee, ${second} for pancakes, skip ${warning}.`);
+    await page.getByRole("button",{name:"Save original",exact:true}).click();
+    const dialog=page.getByRole("dialog");
+    await expect(dialog.getByText("This message has 3 suggestions. Choose one for this record.")).toBeVisible();
+    await expect(dialog.getByText("After you save it, you can save the others too.")).toBeVisible();
+    await dialog.getByRole("button",{name:new RegExp(first)}).click();
+    await expect(dialog.getByRole("button",{name:new RegExp(first)})).toHaveAttribute("aria-pressed","true");
+    await expect(dialog.getByLabel("Place or recommendation")).toHaveValue(first);
+    await dialog.getByRole("button",{name:"Save details",exact:true}).click();
+    // The other recommendation is offered; the warning is not.
+    const also=dialog.getByRole("group",{name:"Also in this message"});
+    await expect(also).toContainText(second);
+    await expect(also).not.toContainText(warning);
+    await also.getByRole("button",{name:"Save this one too",exact:true}).click();
+    await expect(also.getByText("Saved to your library")).toBeVisible();
+    await expect(also.getByRole("button",{name:"Save this one too",exact:true})).toHaveCount(0);
+    const {items}=await (await request.get("/api/recommendations")).json();
+    const saved=items.filter((record:{fields:{item:string|null}})=>record.fields.item===first||record.fields.item===second);
+    expect(saved).toHaveLength(2);
+    // Both keep the same original message, and the second one keeps its own details.
+    expect(new Set(saved.map((record:{source:{original_note:string}})=>record.source.original_note)).size).toBe(1);
+    expect(saved.find((record:{fields:{item:string|null}})=>record.fields.item===second).fields.recommender).toBe("Sam");
+  } finally {
+    const {items}=await (await request.get("/api/recommendations")).json();
+    for (const record of items) if (record.source.original_note?.includes(String(tag))) await request.delete(`/api/recommendations/${record.id}`);
+  }
 });
 
 for (const editing of ["none", "draft", "saved"] as const) {
