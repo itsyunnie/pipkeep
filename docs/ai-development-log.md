@@ -215,3 +215,11 @@ The branch passes 294 unit tests and typecheck; 32 hosted tests are skipped. Fou
 ## 6 December 2026 — first-use and text-size review (Codex)
 
 Codex checked PR #51 at 320, 390 and 1440 pixels, including empty and populated libraries, no search results, capture errors, candidates, extraction errors and deletion. The local cloud fixture also covered login and signed-in headers. These browser viewport checks passed; no physical phone or Safari check was made. One existing test sometimes closed before its delete request finished, so it now waits for the dialog to close. The final local browser run passed all 19 tests; the five Auth/Storage fixture tests also passed.
+
+## 6 December 2026 — clearer home page and To organize tab (Claude Code)
+
+A first-time walkthrough at 375 pixels (new account, one pasted note, local server against the hosted backend) showed three problems. The empty library had no search box, so "Find it later" pointed at nothing. The To organize tab repeated the library's add button, search and filters under a different heading. Two blocks of small print sat between the search box and the first card.
+
+Claude Code changed the page so the search box is always in the library, the To organize tab shows only its own explanation and list, and the search explanation and the Voyage AI notice are one visible paragraph. A record filled in by AI now says so beside the saved date. The breadcrumb is hidden at phone width because the tabs already show the place.
+
+Typecheck, 305 unit tests, 20 local browser tests and the five Auth/Storage fixture tests pass. Checked in a browser at 375 and 1280 pixels; no physical phone or Safari check was made. The throwaway account was removed afterwards.

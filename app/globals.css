@@ -104,3 +104,19 @@ input::placeholder,textarea::placeholder { color:#7e7489; }
   .filter-chip,.breadcrumb,.record-location,.recommender,.source-kind,.record-count,.detail-meta { font-size:14px; }
   .search-explainer { flex-direction:column; gap:2px; }
 }
+
+/* The home page: search is always there, with its explanation and privacy note in one short paragraph. */
+p.search-explainer { display:block; margin:10px 2px 0; max-width:720px; line-height:1.55; }
+p.search-explainer span,p.search-explainer span:last-child { white-space:normal; color:inherit; font-size:inherit; }
+.first-use { margin-top:24px; }
+.first-use h2 { margin-bottom:24px; }
+.first-use-steps { margin-top:0; padding-top:0; border-top:0; }
+.first-use-steps b { color:var(--ink); font-weight:650; }
+.ai-filled { display:inline-flex; align-items:center; gap:5px; color:var(--plum-dark); background:var(--lavender); border-radius:999px; padding:3px 10px; font-size:13px; }
+@media(max-width:650px) {
+  /* The tabs already say where you are. */
+  .breadcrumb { display:none; }
+  .topbar { justify-content:flex-end; height:auto; min-height:40px; padding-top:6px; padding-bottom:6px; }
+  .first-use-steps { margin-top:0; padding-top:0; }
+  .ai-filled { font-size:14px; }
+}

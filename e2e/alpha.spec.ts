@@ -2,15 +2,27 @@ import { test,expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { emptyFields } from "../lib/types";
 
-test("an empty library explains what to do and offers one way to start",async({page})=>{
+test("an empty library shows the way in: one add button, the search box and three steps",async({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Start with something a friend sent you."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Nothing saved yet. Here is how it works."})).toBeVisible();
   await expect(page.getByRole("list",{name:"How it works"}).getByRole("listitem")).toHaveCount(3);
-  // One button, and nothing to search or filter until something is saved.
+  // One button to add, and the search box is already where it will be later.
   await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(1);
-  await expect(page.getByRole("search")).toHaveCount(0);
+  await expect(page.getByRole("search")).toBeVisible();
+  await expect(page.getByRole("group",{name:"Filter by category"})).toHaveCount(0);
   await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
   await expect(page.getByLabel("Original note",{exact:true})).toBeVisible();
+});
+
+test("the To organize tab explains itself and leaves adding and searching to the library",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:/To organize/}).click();
+  await expect(page.getByRole("heading",{name:"Waiting for your details."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Nothing is waiting."})).toBeVisible();
+  await expect(page.getByRole("search")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:"Open your library"}).click();
+  await expect(page.getByRole("search")).toBeVisible();
 });
 
 test("note capture, durable reload, field edit, search, source and deletion",async({page})=>{

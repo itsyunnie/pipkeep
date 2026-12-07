@@ -77,7 +77,7 @@ export function RecordDialog({ initial, config, readOnOpen = false, onClose, onC
     catch (error) { setError(errorMessage(error)); setBusy(null); }
   }
   return <Modal title={record.fields.item || "Organize your recommendation"} onClose={onClose} busy={!!busy} wide>
-    <div className="detail-meta"><span className="saved-state"><Check size={14} />Original saved</span>{record.is_sample && <span className="sample-label">Synthetic sample</span>}<span>Saved {new Date(record.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
+    <div className="detail-meta"><span className="saved-state"><Check size={14} />Original saved</span>{record.is_sample && <span className="sample-label">Synthetic sample</span>}<span>Saved {new Date(record.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>{record.method === "ai" && record.status === "ready" && <span className="ai-filled"><Sparkles size={13} />Filled in by AI. Check the details.</span>}</div>
     <div className="detail-grid">
       <section className="source-panel" aria-labelledby="source-heading">
         <h3 id="source-heading">{record.source.kind === "image" ? <ImageIcon size={18} /> : <FileText size={18} />}Original source</h3>
