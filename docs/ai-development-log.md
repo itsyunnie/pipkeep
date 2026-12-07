@@ -199,3 +199,9 @@ Typecheck and eight focused browser scenarios pass, including two-tab edits, fai
 Yiyun asked Codex to continue deployment and check the available cloud flows. Vercel now deploys `main` automatically. A production smoke script passed 58 checks with two disposable synthetic accounts, including a 6.49 MB image, and a separate hosted quota test passed. The temporary accounts and uploaded file were removed and checked. Codex updated the deployment notes; production sign-up, live model calls and both teammates’ browser acceptance in #30 remain open.
 
 A later actual production redeploy at `3059e9e` passed 33 separate checks: the note ID/revision/fields, screenshot ID and original bytes, and user-scoped quota date/count stayed unchanged. Deletion, sign-out and cleanup passed afterwards. This used the quota RPC and no provider calls; the deployed extraction allowance/429 flow remains to be checked.
+
+## 6 December 2026 — study account recovery review (Codex)
+
+Codex reviewed PR #49 and fixed the study account tool before its next use. It now records creation intent and project/run provenance, writes the returned account ID before seeding, and keeps a private atomic journal through failures. Removal checks the exact account email and server-side marker, handles paginated screenshots, and verifies files, users and records are gone. An uncertain creation outcome or an older journal without provenance stops for inspection.
+
+The branch passes 294 unit tests and typecheck; 32 hosted tests are skipped. Fourteen new offline lifecycle tests cover interruption, wrong-project and non-study-account refusal, partial cleanup and silent no-op responses. No hosted accounts, credentials or model calls were used for this review.

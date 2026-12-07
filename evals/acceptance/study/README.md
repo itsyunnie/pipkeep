@@ -13,6 +13,8 @@ Fixed material for the five-user study in [docs/user-study.md](../../../docs/use
 
 `pnpm study:accounts create` makes one account per participant slot (`p01` to `p05`) and a practice account, each with the library already in it, and writes the sign-in details to `.data/study/accounts.json`, which is not committed. `pnpm study:accounts remove` deletes them and their data. Both need the Supabase values in `.env.local`, including the test-only secret key.
 
+Keep that local file until removal finishes. It records the project, run and intended accounts before creation starts, and is updated atomically after each step. Removal checks each account's exact email and server-side study marker before touching files or users; it checks that screenshots, accounts and records are gone before discarding the journal. Close the study sessions and finish uploads before removal. If a request fails, rerun `remove` with the same project; do not delete the journal or create a second set. A lost creation response can be recovered by the recorded email and marker. If its outcome is still unknown, or a legacy journal has no project/run marker, the tool stops for inspection instead of assuming cleanup succeeded. Do not copy account credentials into the repository, reports or chat.
+
 A participant uses the same account in the keyword environment and the hybrid environment, so both see the same library and the same saved text. Hand the participant the account; do not ask them to sign up during a timed task. Sign-up itself is checked separately in #30.
 
 ## Practice (not timed)
