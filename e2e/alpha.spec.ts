@@ -10,8 +10,33 @@ test("an empty library shows the way in: one add button, the search box and thre
   await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(1);
   await expect(page.getByRole("search")).toBeVisible();
   await expect(page.getByRole("group",{name:"Filter by category"})).toHaveCount(0);
+  // A search here answers like any other search, then the steps come back.
+  await page.getByRole("textbox",{name:"Search recommendations"}).fill("ramen");
+  await page.getByRole("button",{name:"Search",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"No matching recommendations yet."})).toBeVisible();
+  await page.getByRole("button",{name:"Clear search",exact:true}).last().click();
+  await expect(page.getByRole("heading",{name:"Nothing saved yet. Here is how it works."})).toBeVisible();
   await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Add recommendation",exact:true})).toBeVisible();
   await expect(page.getByLabel("Original note",{exact:true})).toBeVisible();
+});
+
+test("on a phone the save button and the search results stay in view",async({page,request})=>{
+  const name=`Phone Cafe ${Date.now()}`;
+  const created=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:`Leo: ${name} has quiet tables`,fields:{...emptyFields(),item:name}}});
+  const {record}=await created.json();
+  try {
+    await page.setViewportSize({width:375,height:667});
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Save original",exact:true})).toBeInViewport();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill(name);
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    // The whole card, not a sliver at the bottom edge.
+    await expect(page.getByRole("button",{name:`Open ${name}`})).toBeInViewport({ratio:0.9});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  } finally { await request.delete(`/api/recommendations/${record.id}`); }
 });
 
 test("the To organize tab explains itself and leaves adding and searching to the library",async({page})=>{

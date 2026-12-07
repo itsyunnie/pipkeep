@@ -32,6 +32,8 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const searchInput = useRef<HTMLInputElement>(null);
+  const searchForm = useRef<HTMLFormElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const needsSearchTerms = !!activeQuery && queryTerms(activeQuery).length === 0;
 
   async function load() {
@@ -61,6 +63,14 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
     return () => { cancelled = true; };
   }, [activeQuery, category, version, needsSearchTerms]);
 
+  // On a phone the results start below the fold, so a search looked like nothing happened.
+  // Bring the search box to the top when the answer would otherwise be out of sight.
+  // Wait for the answer first: while it loads the page is too short to scroll that far.
+  useEffect(() => {
+    if (!activeQuery || searching || !results.current || !searchForm.current) return;
+    if (results.current.getBoundingClientRect().top > window.innerHeight * 0.6) searchForm.current.scrollIntoView({ block: "start" });
+  }, [activeQuery, searching, searchResult, searchError]);
+
   function changeView(next: "library" | "inbox") { setView(next); setQuery(""); setActiveQuery(""); setCategory(""); }
   function search(event: FormEvent) { event.preventDefault(); setView("library"); setActiveQuery(query.trim()); setVersion(value => value + 1); }
   function clearSearch() { setQuery(""); setActiveQuery(""); searchInput.current?.focus(); }
@@ -70,7 +80,7 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
   const visible = items.filter(item => (!category || normalize(item.fields.category || "") === normalize(category)) && (view !== "inbox" || item.status !== "ready"));
   const displayed = activeQuery ? (needsSearchTerms ? [] : searchResult?.results.map(hit => hit.record) ?? []) : visible;
   const isBusy = loading || searching;
-  // Nothing saved yet: the page explains what to do and offers one way to start, with nothing to search or filter.
+  // Nothing saved yet: the page explains the three steps under the same add button and search box it will always have.
   const firstUse = !loading && !error && items.length === 0;
   const searchMode = activeQuery && searchResult ? searchResult.search_mode : config?.search_mode;
   const keywordFallback = !!activeQuery && !searching && !searchError && config?.search_mode === "hybrid" && searchResult?.search_mode === "keyword";
@@ -88,9 +98,9 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
     <div className="main-shell">
       <header className="topbar"><div className="breadcrumb"><FolderHeart size={17} /><span>My collection</span><ChevronRight size={14} /><span>{view === "inbox" ? "To organize" : "Library"}</span></div>{cloud ? <SignOutButton /> : <span className="alpha-badge">Local alpha</span>}</header>
       <main id="main-content" className="main-content">
-        <div className="page-heading"><div><h1>{view === "inbox" ? "Waiting for your details." : "Your little book of good places."}</h1><p>{view === "inbox" ? "A saved message waits here when Pipkeep cannot file it alone: it names several places, it is a warning and not a recommendation, or the details are still empty. Open one and choose what to keep." : "Save the places friends recommend, with their original message, and find them again later."}</p></div>{view === "library" && <button className="button button-primary add-button" type="button" onClick={() => setCaptureOpen(true)}><Plus size={18} />Add recommendation</button>}</div>
+        <div className={view === "library" && (loading || items.length > 0) ? "page-heading page-heading-returning" : "page-heading"}><div><h1>{view === "inbox" ? "Waiting for your details." : "Your little book of good places."}</h1><p>{view === "inbox" ? "Messages Pipkeep could not file on its own: more than one place, a warning, or no details yet. Open one and choose what to keep." : "Save the places friends recommend, with their original message, and find them again later."}</p></div>{view === "library" && <button className="button button-primary add-button" type="button" onClick={() => setCaptureOpen(true)}><Plus size={18} />Add recommendation</button>}</div>
         {view === "library" && <>
-        <form className="search-bar" onSubmit={search} role="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="library-search">Search recommendations</label><input ref={searchInput} id="library-search" name="query" value={query} onChange={event => setQuery(event.target.value)} placeholder="A place, a person, a detail…" maxLength={500} aria-describedby={showSearchDisclosure ? "search-data-notice" : undefined} />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}<button type="submit" className="search-button" disabled={searching}>{searching ? <LoaderCircle size={18} className="spin" /> : "Search"}</button></form>
+        <form ref={searchForm} className="search-bar" onSubmit={search} role="search"><Search size={22} aria-hidden="true" /><label className="sr-only" htmlFor="library-search">Search recommendations</label><input ref={searchInput} id="library-search" name="query" value={query} onChange={event => setQuery(event.target.value)} placeholder="A place, a person, a detail…" maxLength={500} aria-describedby={showSearchDisclosure ? "search-data-notice" : undefined} />{query && <button type="button" className="icon-button search-clear" aria-label="Clear search" onClick={clearSearch}><X size={18} /></button>}<button type="submit" className="search-button" disabled={searching}>{searching ? <LoaderCircle size={18} className="spin" /> : "Search"}</button></form>
         <p className="search-explainer">{searchMode === "hybrid" ? "Words and meaning: a search finds what you saved even when you describe it differently." : "Keyword search: a search matches the words you saved."}{showSearchDisclosure && <span id="search-data-notice"> Search by meaning sends your saved notes, details and queries to Voyage AI. If it falls back to keywords, text may already have been sent.</span>}</p>
         {keywordFallback && <p className="search-summary" role="status">This search used keywords only.</p>}
         </>}
@@ -102,12 +112,12 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
         {searchError && <div className="page-error" role="alert"><p>{searchError}</p><button type="button" className="button button-secondary" onClick={() => setVersion(value => value + 1)}>Retry search</button></div>}
         {activeQuery && !searching && !searchError && <div className="search-summary" role="status"><p>{needsSearchTerms ? "Search for" : "Results for"} <strong>“{activeQuery}”</strong>{!needsSearchTerms && searchResult?.outcome === "partial" && " · Check the missing details"}</p><button className="text-link" type="button" onClick={clearSearch}>Back to all recommendations</button></div>}
         {activeQuery && !needsSearchTerms && searchResult?.degraded && !searching && <div className="incomplete-notice"><Inbox size={18} /><p>Some saved sources still need organizing, so these results may be incomplete.</p><button type="button" className="text-link" onClick={() => changeView("inbox")}>Review sources</button></div>}
-        <div aria-busy={isBusy}>
-          {isBusy ? <div className="loading-state" role="status"><LoaderCircle size={25} className="spin" /><span>{searching ? "Looking through your recommendations…" : "Opening your library…"}</span></div> : !error && !searchError && displayed.length > 0 ? <div className="record-grid">{displayed.map(record => <RecordCard key={record.id} record={record} hit={activeQuery ? searchResult?.results.find(hit => hit.record.id === record.id) : undefined} onOpen={() => setSelected(record)} />)}</div> : firstUse && view === "library" ?
+        <div ref={results} aria-busy={isBusy}>
+          {isBusy ? <div className="loading-state" role="status"><LoaderCircle size={25} className="spin" /><span>{searching ? "Looking through your recommendations…" : "Opening your library…"}</span></div> : !error && !searchError && displayed.length > 0 ? <div className="record-grid">{displayed.map(record => <RecordCard key={record.id} record={record} hit={activeQuery ? searchResult?.results.find(hit => hit.record.id === record.id) : undefined} onOpen={() => setSelected(record)} />)}</div> : firstUse && view === "library" && !activeQuery ?
             <section className="first-use" aria-labelledby="first-use-title">
               <h2 id="first-use-title">Nothing saved yet. Here is how it works.</h2>
               <ol className="first-use-steps" aria-label="How it works">
-                <li><span className="step-number" aria-hidden="true">1</span><div><strong>Save what a friend sent you</strong><p>Tap <b>Add recommendation</b>, then paste their message or add the chat screenshot. The original stays exactly as it is.</p></div></li>
+                <li><span className="step-number" aria-hidden="true">1</span><div><strong>Save what a friend sent you</strong><p>Use <b>Add recommendation</b> to paste their message or add the chat screenshot. The original stays exactly as it is.</p></div></li>
                 <li><span className="step-number" aria-hidden="true">2</span><div><strong>{config?.ai_enabled ? "Check the details" : "Add the details"}</strong><p>{config?.ai_enabled ? "Pipkeep reads the place, who recommended it, where and why. Correct anything it got wrong." : "Note the place, who recommended it, where and why. Skip what you don’t know."}</p></div></li>
                 <li><span className="step-number" aria-hidden="true">3</span><div><strong>Find it later</strong><p>Type whatever you remember into the search box: a name, a dish, a neighborhood.</p></div></li>
               </ol>
@@ -119,7 +129,7 @@ export function PipkeepApp({ cloud = false }: { cloud?: boolean }) {
       </main>
     </div>
     {notice && <div className="toast" role="status"><Check size={17} />{notice}<button type="button" className="icon-button" aria-label="Dismiss notification" onClick={() => setNotice("")}><X size={15} /></button></div>}
-    {captureOpen && <CaptureDialog cloud={cloud} onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setJustSavedId(record.id); setNotice(config?.ai_enabled ? "Original saved. Reading the details for you…" : "Original saved. Add the details you want to remember."); }} />}
+    {captureOpen && <CaptureDialog cloud={cloud} aiEnabled={config?.ai_enabled} onClose={() => setCaptureOpen(false)} onSaved={record => { upsert(record); setCaptureOpen(false); setSelected(record); setJustSavedId(record.id); setNotice(config?.ai_enabled ? "Original saved. Reading the details for you…" : "Original saved. Add the details you want to remember."); }} />}
     {selected && <RecordDialog key={selected.id} initial={selected} config={config} readOnOpen={selected.id === justSavedId} onClose={() => { setSelected(null); setJustSavedId(null); }} onChange={upsert} onDelete={id => { setItems(current => current.filter(item => item.id !== id)); setSelected(null); setVersion(value => value + 1); setNotice("Recommendation and original deleted."); }} />}
   </div>;
 }

@@ -106,8 +106,10 @@ input::placeholder,textarea::placeholder { color:#7e7489; }
 }
 
 /* The home page: search is always there, with its explanation and privacy note in one short paragraph. */
-p.search-explainer { display:block; margin:10px 2px 0; max-width:720px; line-height:1.55; }
+p.search-explainer { display:block; margin:10px 2px 0; max-width:780px; line-height:1.55; text-wrap:pretty; }
 p.search-explainer span,p.search-explainer span:last-child { white-space:normal; color:inherit; font-size:inherit; }
+.search-bar { scroll-margin-top:14px; }
+.page-heading p { max-width:640px; text-wrap:pretty; }
 .first-use { margin-top:24px; }
 .first-use h2 { margin-bottom:24px; }
 .first-use-steps { margin-top:0; padding-top:0; border-top:0; }
@@ -119,4 +121,14 @@ p.search-explainer span,p.search-explainer span:last-child { white-space:normal;
   .topbar { justify-content:flex-end; height:auto; min-height:40px; padding-top:6px; padding-bottom:6px; }
   .first-use-steps { margin-top:0; padding-top:0; }
   .ai-filled { font-size:14px; }
+  /* A returning reader knows what the library is for; give the room to the search box and the cards. */
+  .page-heading-returning p { display:none; }
+  .page-heading-returning { margin-bottom:18px; }
+  /* Cancel and Save stay in reach while the note and screenshot scroll behind them. */
+  .dialog-actions { position:sticky; bottom:0; background:white; z-index:1; margin-top:18px; padding-top:14px; padding-bottom:14px; }
+  .dialog-actions .button { flex:1; }
+  /* The notice reads as a sentence with its link underneath, not a narrow column beside the link. */
+  .incomplete-notice { align-items:flex-start; }
+  .incomplete-notice p { flex:1 1 220px; }
+  .incomplete-notice .text-link { margin-left:28px; }
 }
