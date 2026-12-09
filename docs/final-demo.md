@@ -1,8 +1,19 @@
 # Pipkeep Final demo
 
-Preparation draft, 4 December 2026; status updated 6 December: [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and passed 58 automated core-flow checks plus 33 separate checks across a production redeploy. Sources and the quota counter persisted. Model keys, live AI checks, production sign-up and human acceptance are still pending; the plan below describes the Final demo once those pass.
+Preparation draft, 4 December 2026; status updated 6 December: [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and passed 58 automated core-flow checks plus 33 separate checks across a production redeploy. Sources and the quota counter persisted. See the [deployment record](deployment.md) for current provider configuration and remaining live checks; teammate browser acceptance, real-source evaluation and participant results are separate tasks.
 
-The [Final Demo instructions](https://docs.google.com/document/d/1dhGu2UkCRFt30d9hiOTeas_14vpuhrvMYaAuowVwK6g/edit) ask for a **5–8 minute** presentation covering context and requirements, a working demo, AI development tools/environment, and reflection on goals, metrics, lessons and roadmap. Demo Day is **Thursday, 10 December, 7–10 PM, CoDa B60**; the room opens at 6:30 PM. Stay until the team has been graded. The separate final submission also needs code, a deployed app and a **4+ page report**; slides do not replace the report.
+The [Final Demo instructions](https://docs.google.com/document/d/1dhGu2UkCRFt30d9hiOTeas_14vpuhrvMYaAuowVwK6g/edit) ask for a **5–8 minute** presentation covering context and requirements, a working demo, AI development tools/environment, and reflection on goals, metrics, lessons and roadmap. Demo Day is **Thursday, 10 December, 7–10 PM, CoDa B60**; the room opens at 6:30 PM. Stay until the team has been graded.
+
+The newer [Final Report instructions](https://docs.google.com/document/d/14OW9uXH4dsV4oRHWtn21oCHi8RnKL0z9oKR1WOf4JOg/edit) require a **4+ page business/requirements report plus around 1–2 pages of reflection**, submitted together as **one document on Gradescope by 10 December, 11:59 PM**. Include the code and deployed-app links; slides do not replace this document.
+
+## Final report checklist
+
+- [ ] The 4+ page section explains the target users, context and requirements, with screenshots or a short video of the key features. Use deployed evidence and identify its version.
+- [ ] Describe the final architecture and changes from the proposal in a few sentences. Explain agent-readiness setup, with concrete examples such as AGENTS.md, tests, CI or repository structure; include a diagram if helpful.
+- [ ] The 1–2 page reflection names the primary agent tools and models, useful guardrails and overhead, the tasks where agents helped most and where manual intervention was needed.
+- [ ] Discuss successes/challenges and recurring failures, including whether they came from model/tool limitations or repository structure and verification loops. State unfinished features, remaining mocks, other difficulties, and whether the work's difficulty, time and reward felt appropriate.
+- [ ] Report measured counts and limits separately from targets. The original 60-source/60-query commitment remains unmet until measured at that scale; the smaller planned real-source check and five-user sessions are not completed results.
+- [ ] Combine both sections into one document, check link access, and upload it to Gradescope before the deadline.
 
 ## Seven-minute run-of-show
 
@@ -30,7 +41,7 @@ Use de-identified, consented examples or visibly labelled fictional demo content
 
 ## Evidence and claims
 
-- `docs/evidence/` currently contains **local Alpha screenshots using fictional samples**. Replace or clearly label them in the Final deck; they do not show a deployed cloud app.
+- [Final screenshots](evidence/final/README.md) show the deployed app on 6 December with fictional sources: note/screenshot extraction, the reopened original and keyword study search. The older images directly in `docs/evidence/` remain local Alpha evidence.
 - [PR #35](https://github.com/itsyunnie/pipkeep/pull/35) contains extraction comparisons on 40 synthetic development sources. All three models were rerun with corrected category labels on December 4 ([results](../evals/extraction/results/2026-12-04-dev.md)). These are development results, not held-out acceptance evidence.
 - [PR #37](https://github.com/itsyunnie/pipkeep/pull/37) contains keyword/hybrid development comparisons. The December 4 offline replay has full-response counts **22/33, 13/24 and 13/21**. Those are development results, not the promised held-out evaluation.
 - Use the [acceptance protocol](../evals/acceptance/README.md) and [user study](user-study.md) for final measurements. A missing result stays “not measured”; do not fill a slide with a target as if it were a result.
@@ -38,7 +49,7 @@ Use de-identified, consented examples or visibly labelled fictional demo content
 
 ## Rehearsal and backup recording
 
-- [ ] Finish the [deployment checks](deployment.md), including two accounts and a source that survives redeployment.
+- [ ] Finish the remaining [deployment checks](deployment.md), including each teammate's browser flow and live providers; retain the automated isolation and redeploy evidence.
 - [ ] Record the deployed URL, exact Git commit, date, provider/model settings and data fixture used. Check that the deployment running during the demo matches this version.
 - [ ] Confirm the model accounts allow the planned requests. Rehearse provider fallback and avoid changing models or thresholds after the final evaluation.
 - [ ] Sign in before presenting, preload only the intended demo data, and check the projector resolution and mobile screenshot.

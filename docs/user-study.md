@@ -8,7 +8,7 @@ Recruit **five actual users**. Use anonymous participant IDs and keep contact de
 
 Prepare three capture tasks with the same mix for everyone: two notes and one JPG/PNG screenshot. Use consented, de-identified material or clearly identified study fixtures. Prepare two sets, A and B, of **four matched-difficulty retrieval tasks** each, with acceptable record IDs and an answer key fixed in advance. Match the sets on query type and amount of missing context. Keep the library and extracted text identical between modes; do not regenerate fields to favor one mode.
 
-Set up a genuine keyword-only condition and a genuine hybrid condition. The current app's displayed search mode is not a mode selector. Before the study, verify the server configuration for each condition and record the mode actually returned; an unplanned keyword fallback is not a completed hybrid trial.
+Use [keyword](https://pipkeep-study-keyword.vercel.app) and [hybrid](https://pipkeep.vercel.app). Both were checked at `1b551e3` on 6 December, with the same account/library and the intended API response mode (`degraded: false`). The app's displayed mode is not a selector. Recheck the conditions before the study and record the mode actually returned; an unplanned keyword fallback is not a completed hybrid trial.
 
 Read this short explanation before collecting consent:
 
@@ -22,7 +22,7 @@ For Final, Yiyun will coordinate the five sessions and ask whether each particip
 
 Remove unrelated messages and identifying details before collection, explain the Supabase/Claude/Voyage processing, and record consent in the private [source manifest](../evals/acceptance/source-manifest-template.csv). Keep the original private and use anonymous IDs in shared results. Reserved evaluation screenshots must not be uploaded for practice or timed tasks before the labels and run settings are frozen. Continue using the same three capture fixtures and balanced query sets below for everyone; personal screenshots and familiarity with their content would make timing comparisons uneven.
 
-Before testing, prepare and verify two controlled environments at the **same commit**, with the same library and extracted text: one without a Voyage key for keyword search, and one with Voyage enabled for hybrid search. The UI is not a mode switch. Record the actual response mode on each trial and check both environments before inviting participants to start. This setup has not yet been verified; if the hybrid condition is unavailable, record an incomplete comparison rather than relabelling keyword trials.
+Both environments use the same Supabase project; the keyword project has Voyage disabled and the hybrid project has it enabled. They both track `main`. Freeze and record the **same commit**, model settings, library and extracted text before the first session, and avoid merges or configuration changes during the study. Use the same participant account on both sites. Recheck the actual response mode before each block; if hybrid is unavailable, record an incomplete comparison rather than relabelling keyword trials.
 
 ## Tasks and timing
 
