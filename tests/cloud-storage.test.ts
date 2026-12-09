@@ -6,6 +6,7 @@ import { CloudSources, ownedUpload, type UploadedImage } from "../lib/cloud-stor
 import { SupabaseStore } from "../lib/supabase-store";
 import { MAX_IMAGE_BYTES } from "../lib/validation";
 import { emptyFields } from "../lib/types";
+import { saveAdditionalCandidate } from "../lib/candidates";
 
 // A storage boundary double, not a replacement for the live RLS checks.
 function boundary() {
@@ -71,6 +72,41 @@ describe("private cloud screenshots", () => {
     png = await sharp({ create: { width: 50, height: 30, channels: 3, background: "#eee8f6" } }).png().toBuffer();
   });
   afterEach(() => { vi.unstubAllGlobals(); });
+
+  it("retains note suggestions and recovers an extra save after an ambiguous committed insert", async () => {
+    const fields = { ...emptyFields(), item: "First Cafe" };
+    const second = { fields: { ...emptyFields(), item: "Second Cafe" }, positive: true, evidence: "Try Second Cafe too" };
+    const original = await store.create({ capture_id: capture, note: "Synthetic: try First Cafe and Second Cafe", is_sample: true });
+    const p = await store.beginProcess(original.id, original.revision);
+    const extracted = await store.finishProcess(original.id, p.record.revision, p.token, [{ fields, positive: true, evidence: "Try First Cafe" }, second]);
+    const saved = await store.update(original.id, extracted.revision, fields, 0);
+    const reopened = new SupabaseStore(api.client, owner);
+    expect((await reopened.get(original.id)).candidates).toEqual([second]);
+    api.failInsert("after");
+    await expect(saveAdditionalCandidate(reopened, saved.id, saved.revision, 0)).rejects.toMatchObject({ code: "STORAGE_UNAVAILABLE" });
+    expect(api.rows).toHaveLength(2);
+    api.failInsert(null);
+    const child = await saveAdditionalCandidate(new SupabaseStore(api.client, owner), saved.id, saved.revision, 0);
+    expect(api.rows).toHaveLength(2);
+    expect(child).toMatchObject({ fields: second.fields, source: original.source, is_sample: true });
+    const edited = await reopened.update(child.id, child.revision, { ...second.fields, reason: "My correction" });
+    expect(await saveAdditionalCandidate(reopened, saved.id, saved.revision, 0)).toEqual(edited);
+    await expect(saveAdditionalCandidate(new SupabaseStore(api.client, randomUUID()), saved.id, saved.revision, 0)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("retains screenshot suggestions but never silently turns them into note-only copies", async () => {
+    const source = path(); api.files.set(source, png);
+    const fields = { ...emptyFields(), item: "First Cafe" };
+    const second = { fields: { ...fields, item: "Second Cafe" }, positive: true, evidence: "Try Second Cafe too" };
+    const original = await store.create({ capture_id: capture, note: "A caption", uploaded_image: image(source) });
+    const p = await store.beginProcess(original.id, original.revision);
+    const extracted = await store.finishProcess(original.id, p.record.revision, p.token, [{ fields, positive: true, evidence: "Try First Cafe" }, second]);
+    const saved = await store.update(original.id, extracted.revision, fields, 0);
+    expect(saved.candidates).toEqual([second]);
+    await expect(saveAdditionalCandidate(store, saved.id, saved.revision, 0)).rejects.toMatchObject({ code: "REUPLOAD_SCREENSHOT" });
+    expect(api.rows).toHaveLength(1);
+    expect((await store.source(original.id)).data).toEqual(png);
+  });
 
   it("issues an owned, unique non-overwriting upload and checks size/type first", async () => {
     const signed = await store.prepareUpload({ capture_id: capture, filename: "chat.png", mimeType: "image/png", size: png.length });

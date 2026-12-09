@@ -199,3 +199,5 @@ The [Final Report instructions](https://docs.google.com/document/d/14OW9uXH4dsV4
 Contracts are in `docs/superpowers/specs/2026-11-02-alpha-design.md` and `lib/types.ts`. An original is returned as a retained note or `/api/recommendations/{id}/source`; private filesystem paths are not exposed. Each edit requires the returned revision. Image bytes must pass a full decoder before persistence. Keys and raw provider exceptions never appear in client responses.
 
 Reference documentation used: [Next.js installation](https://nextjs.org/docs/app/getting-started/installation), [Claude structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs). These references do not represent live account validation.
+
+Confirming a candidate sends its `candidate_index` with the existing revision and fields. Other positive suggestions stay on the saved record. `POST /api/recommendations/{id}/candidates` accepts `{revision, candidate_index}` and saves a retained note suggestion using the owner's original source; retries and reopening reuse the same capture. Screenshot suggestions still require adding the original image again.

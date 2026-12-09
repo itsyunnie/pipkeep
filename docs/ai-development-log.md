@@ -233,3 +233,9 @@ Typecheck, 305 unit tests, 22 local browser tests and the five Auth/Storage fixt
 ## 6 December 2026 — Final handoff update (Codex)
 
 Codex updated the agent handoff and report checklist to the current cloud stack and the newer 4+ page brief plus 1–2 page reflection requirement. The deployment notes now record the live synthetic extraction checks, matched keyword/hybrid environments at `1b551e3`, and the separate 20-attempt endpoint-limit check. Four inspected screenshots show fictional app data; no participant results were added. The study instructions now link both public conditions and require freezing their common commit before sessions. Documentation links and diffs were checked; these edits do not change application behavior.
+
+## 8 December 2026 — retained suggestions and interrupted saves (Codex)
+
+Review found that closing the dialog lost the other suggestions after the first was saved, and an additional save did not prevent closing or deletion while its request was pending. Both stores now keep unselected positive candidates in the existing JSON. An owner-scoped endpoint saves a retained note suggestion with a stable capture ID, so retrying after reopening does not duplicate it or overwrite later edits. Screenshots still require adding the original image again. The dialog uses the same busy guard for this action.
+
+Typecheck, 46 focused store/cloud-boundary tests and one browser regression pass. The browser check uses real local persistence with a stubbed model: it closes, reopens and reloads, then delays a committed save, blocks dismissal, loses the response and retries without making a second copy. The shared store contract also covers ownership and stale requests. No hosted credentials, provider calls or participant sessions were used for this fix.

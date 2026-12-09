@@ -1,6 +1,7 @@
 import { test,expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { emptyFields } from "../lib/types";
+import { LocalStore } from "../lib/store";
 
 test("an empty library shows the way in: one add button, the search box and three steps",async({page})=>{
   await page.goto("/");
@@ -233,15 +234,30 @@ test("with AI connected, a new capture is read automatically; reopening it does 
   await page.getByRole("button",{name:"Delete permanently"}).click();
 });
 
-test("a message with two suggestions keeps one in this record and saves the other as its own",async({page,request})=>{
+test("other suggestions survive reopening and retry an interrupted save without duplicating",async({page,request},testInfo)=>{
   const tag=Date.now();
   const first=`First Cafe ${tag}`, second=`Second Diner ${tag}`, warning=`Avoided Bar ${tag}`;
+  const directory=testInfo.config.webServer?.env?.PIPKEEP_DATA_DIR;
+  if(!directory)throw new Error("This local test needs the configured isolated data directory");
+  const store=new LocalStore(directory);
   await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
   await page.route("**/api/recommendations/*/process",async route=>{
     const id=route.request().url().split("/").at(-2)!;
-    const {record}=await (await page.request.get(`/api/recommendations/${id}`)).json();
+    const record=store.get(id), lease=store.beginProcess(id,record.revision);
     const candidate=(item:string,positive:boolean)=>({fields:{...emptyFields(),item,recommender:"Sam"},positive,evidence:`Sam mentioned ${item}`});
-    await route.fulfill({json:{record:{...record,status:"needs_review",method:"ai",candidates:[candidate(first,true),candidate(second,true),candidate(warning,false)]}}});
+    // Only the model is stubbed. Candidate persistence and subsequent requests use the real store/routes.
+    const extracted=store.finishProcess(id,lease.record.revision,lease.token,[candidate(first,true),candidate(second,true),candidate(warning,false)]);
+    await route.fulfill({json:{record:extracted}});
+  });
+  let release!:()=>void, inserted!:()=>void;
+  const delayed=new Promise<void>(resolve=>{release=resolve;}), committed=new Promise<void>(resolve=>{inserted=resolve;});
+  let attempts=0;
+  await page.route("**/api/recommendations/*/candidates",async route=>{
+    if(++attempts!==1)return route.continue();
+    const response=await route.fetch();
+    expect(response.status()).toBe(201);
+    inserted();await delayed;
+    await route.fulfill({status:503,json:{error:{message:"Synthetic lost-response fixture"}}});
   });
   try {
     await page.goto("/");
@@ -259,6 +275,20 @@ test("a message with two suggestions keeps one in this record and saves the othe
     const also=dialog.getByRole("group",{name:"Also in this message"});
     await expect(also).toContainText(second);
     await expect(also).not.toContainText(warning);
+    await dialog.getByRole("button",{name:"Done",exact:true}).click();
+    await page.reload();
+    await page.getByRole("button",{name:`Open ${first}`,exact:true}).click();
+    await expect(also).toContainText(second);
+    await also.getByRole("button",{name:"Save this one too",exact:true}).click();
+    await committed;
+    for(const name of ["Close dialog","Done","Delete recommendation","Save details"])await expect(dialog.getByRole("button",{name,exact:true})).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    release();
+    await expect(dialog.getByRole("alert")).toContainText("Synthetic lost-response fixture");
+    await dialog.getByRole("button",{name:"Done",exact:true}).click();
+    await page.reload();
+    await page.getByRole("button",{name:`Open ${first}`,exact:true}).click();
     await also.getByRole("button",{name:"Save this one too",exact:true}).click();
     await expect(also.getByText("Saved to your library")).toBeVisible();
     await expect(also.getByRole("button",{name:"Save this one too",exact:true})).toHaveCount(0);
@@ -269,8 +299,10 @@ test("a message with two suggestions keeps one in this record and saves the othe
     expect(new Set(saved.map((record:{source:{original_note:string}})=>record.source.original_note)).size).toBe(1);
     expect(saved.find((record:{fields:{item:string|null}})=>record.fields.item===second).fields.recommender).toBe("Sam");
   } finally {
+    release();
     const {items}=await (await request.get("/api/recommendations")).json();
     for (const record of items) if (record.source.original_note?.includes(String(tag))) await request.delete(`/api/recommendations/${record.id}`);
+    store.close();
   }
 });
 

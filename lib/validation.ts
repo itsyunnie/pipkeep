@@ -11,7 +11,8 @@ export class AppError extends Error {
 const shortField = z.string().trim().max(200).nullable();
 export const fieldsSchema = z.object({ item: shortField, recommender: shortField, location: shortField, category: shortField, reason: z.string().trim().max(2000).nullable() }).strict();
 export const captureSchema = z.object({ capture_id: z.string().uuid(), note: z.string().trim().max(MAX_NOTE_LENGTH).optional(), fields: fieldsSchema.optional() }).strict();
-export const patchSchema = z.object({ revision: z.number().int().positive(), fields: fieldsSchema }).strict();
+export const patchSchema = z.object({ revision: z.number().int().positive(), fields: fieldsSchema, candidate_index: z.number().int().min(0).max(7).optional() }).strict();
+export const candidateSaveSchema = z.object({ revision: z.number().int().positive(), candidate_index: z.number().int().min(0).max(7) }).strict();
 export const revisionSchema = z.object({ revision: z.number().int().positive() }).strict();
 export const searchSchema = z.object({ query: z.string().trim().min(1).max(500), category: z.string().trim().max(200).optional() }).strict();
 export function normalizeFields(fields: Fields): Fields {
