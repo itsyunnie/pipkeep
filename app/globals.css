@@ -114,7 +114,7 @@ p.search-explainer span,p.search-explainer span:last-child { white-space:normal;
 .first-use h2 { margin-bottom:24px; }
 .first-use-steps { margin-top:0; padding-top:0; border-top:0; }
 .first-use-steps b { color:var(--ink); font-weight:650; }
-.ai-filled { display:inline-flex; align-items:center; gap:5px; color:var(--plum-dark); background:var(--lavender); border-radius:999px; padding:3px 10px; font-size:13px; }
+.ai-filled { display:inline-flex; align-items:center; gap:5px; color:var(--plum-dark); background:var(--lavender); border-radius:999px; padding:3px 10px; font-size:14px; }
 @media(max-width:650px) {
   /* The tabs already say where you are. */
   .breadcrumb { display:none; }
@@ -139,18 +139,18 @@ p.search-explainer span,p.search-explainer span:last-child { white-space:normal;
 .extraction-again .text-link:disabled { opacity:.55; cursor:not-allowed; }
 .extraction-again>span { margin-top:0; }
 /* A message with several suggestions: which one is chosen, and the others once it is saved. */
-.candidates-hint { font-size:13px; line-height:1.5; color:var(--muted); margin:0 0 8px; }
+.candidates-hint { font-size:14px; line-height:1.5; color:var(--muted); margin:0 0 8px; }
 .candidate-chosen { border-color:var(--plum); background:var(--lavender); box-shadow:0 0 0 1px var(--plum) inset; }
 .also-here { margin-top:18px; }
 .also-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #eee9f3; }
 .also-item:first-of-type { border-top:0; }
 .also-item>div { min-width:0; }
 .also-item>div>span { font-weight:600; font-size:14px; color:var(--ink); }
-.also-item p { font-size:13px; line-height:1.5; color:var(--muted); margin-top:2px; }
-.also-item .button { flex:none; min-height:40px; padding:8px 14px; font-size:13px; }
-.also-saved { display:inline-flex; align-items:center; gap:6px; flex:none; color:#66854d; font-size:13px; }
+.also-item p { font-size:14px; line-height:1.5; color:var(--muted); margin-top:2px; }
+.also-item .button { flex:none; min-height:40px; padding:8px 14px; font-size:14px; }
+.also-saved { display:inline-flex; align-items:center; gap:6px; flex:none; color:#66854d; font-size:14px; }
 @media(max-width:650px) {
   .also-item { flex-direction:column; align-items:stretch; }
   .also-item .button { width:100%; min-height:44px; font-size:15px; }
-  .candidates-hint,.also-item p,.also-saved { font-size:14px; }
+  .candidates-hint,.also-item p,.also-saved { font-size:15px; }
 }
