@@ -17,6 +17,8 @@ Keep that local file until removal finishes. It records the project, run and int
 
 A participant uses the same account in the keyword environment and the hybrid environment, so both see the same library and the same saved text. Hand the participant the account; do not ask them to sign up during a timed task. Sign-up itself is checked separately in #30.
 
+Open [keyword](https://pipkeep-study-keyword.vercel.app) or [hybrid](https://pipkeep.vercel.app) for the assigned block. Both modes were verified at `1b551e3` on 6 December. Since both sites track `main`, freeze the same commit and settings before sessions and avoid mid-study merges; follow the [study protocol](../../../docs/user-study.md) for recording actual modes and fallbacks.
+
 ## Practice (not timed)
 
 "Someone recommended a pizza place. Find it." The answer is Motorino Slice (`s13`).

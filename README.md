@@ -2,7 +2,9 @@
 
 Pipkeep started as a local CS146S Alpha for keeping friends' restaurant/place recommendations with their original notes or screenshots. Local mode saves captures to SQLite and private source files.
 
-Current deployment (6 December 2026): [pipkeep.vercel.app](https://pipkeep.vercel.app) was checked at `main` commit `3059e9e` and updates automatically from GitHub. There are 58 passing automated production checks using two disposable synthetic accounts, a separate hosted quota test, and 33 passing checks across an actual production redeploy. The note, screenshot and quota counter survived that redeploy. Claude and Voyage keys are not configured on Vercel yet, so the deployed app currently uses manual organization and keyword search. Production sign-up, live AI checks and [teammate browser acceptance (#30)](https://github.com/itsyunnie/pipkeep/issues/30) remain open.
+Current deployment (6 December 2026): [pipkeep.vercel.app](https://pipkeep.vercel.app) updates automatically from GitHub. At `3059e9e`, 58 automated production checks passed using two disposable synthetic accounts, along with a separate hosted quota test. Another 33 checks passed across an actual production redeploy; the note, screenshot and quota counter survived. These are separate check sets.
+
+Claude and Voyage keys are now configured as server-side secrets for Production and Preview. A synthetic note at `02cf102` was extracted automatically and returned hybrid search with no fallback; a 29 KB synthetic screenshot at `01b5ecf` was also extracted through the deployed browser flow. Both originals stayed intact. At `1b551e3`, both study search modes passed and a controlled extraction request returned 429 at the configured 20-attempt allowance, preserving the note and fields. Production sign-up and [teammate browser acceptance (#30)](https://github.com/itsyunnie/pipkeep/issues/30) remain open. See the [deployment record](docs/deployment.md) and [synthetic Final screenshots](docs/evidence/final/README.md).
 
 ## First-time setup on your computer
 
@@ -44,7 +46,7 @@ Enable email/password sign-up in the Supabase project. For the class demo's imme
 
 Cloud screenshots use private Storage with the image migration below. `pnpm test:e2e:auth` checks login, logout, cookies and two-user API access through a loopback Supabase HTTP fixture. It uses the real SDK but does not validate the hosted project's Auth settings or RLS. The shared-project checks and automated deployed sign-in/sign-out and isolation checks have passed. The production test accounts were created through the admin API, so app sign-up still needs a separate check.
 
-Cloud AI uses the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration is already applied to the shared project, and the hosted concurrent-claim and user-isolation test passed. A user-scoped quota counter also survived an actual production redeploy. The deployed extraction flow, including provider calls and the 429 limit response, still needs a live check.
+Cloud AI uses the separate [extraction allowance migration](docs/extraction-limit.md). The default is 20 attempts per account per UTC day; reaching it keeps the original available for manual organization. The migration is already applied to the shared project, and the hosted concurrent-claim and user-isolation test passed. A user-scoped quota counter also survived an actual production redeploy. Deployed provider calls pass on synthetic inputs, and the extraction endpoint's 429 limit response was checked separately at `1b551e3`.
 
 ## Cloud screenshots
 
@@ -186,7 +188,11 @@ These are development-set numbers from synthetic sources, and the prompt was cha
 
 Tasks live on the [Notion board](https://app.notion.com/p/41f30087c80340b1b3cc0bfbb1b37230?pvs=204) (viewable by link); open tasks also have a GitHub issue with the same PIP number. We use branches and pull requests for changes. Yiyun owns UX and core application development; Yuxuan owns search, extraction, QA and evaluation; cloud integration and final delivery are shared. The [Alpha report](https://docs.google.com/document/d/1DBdNObAFeAcomh9vI1TVEsRs6xfwpIG2dFaJMwo3PuQ/edit) includes the demo screenshots and backlog snapshot.
 
-Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; the remaining live AI checks, held-out results and participant observations still need to be collected.
+Final preparation is in the [demo runbook](docs/final-demo.md), [user-study protocol](docs/user-study.md) and [acceptance evaluation protocol](evals/acceptance/README.md). These are plans and blank recording sheets; teammate browser acceptance, held-out results and participant observations still need to be collected.
+
+The study environments are [keyword](https://pipkeep-study-keyword.vercel.app) and [hybrid](https://pipkeep.vercel.app). Both were checked at `1b551e3` with the same account/library and the expected response mode, without fallback. Both track `main`: record and freeze the same commit and settings before the first session, and avoid merges or configuration changes during the study.
+
+The [Final Report instructions](https://docs.google.com/document/d/14OW9uXH4dsV4oRHWtn21oCHi8RnKL0z9oKR1WOf4JOg/edit) require a **4+ page business/requirements section plus around 1–2 pages of reflection**, combined into one Gradescope document by **10 December, 11:59 PM**. Cover target users, final architecture and proposal changes, agent-readiness setup, deployed screenshots/video, and the reflection prompts in the [report checklist](docs/final-demo.md#final-report-checklist). The 5–8 minute demo is a separate deliverable. The original 60-source/60-query target remains visible; the smaller planned real-source check must be reported at its actual size.
 
 ## API notes
 
