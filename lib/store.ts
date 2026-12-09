@@ -15,7 +15,7 @@ export interface Store {
   list():Awaitable<Recommendation[]>;
   get(id:string):Awaitable<Recommendation>;
   create(input:CaptureInput):Awaitable<Recommendation>;
-  update(id:string,revision:number,input:Fields):Awaitable<Recommendation>;
+  update(id:string,revision:number,input:Fields,candidateIndex?:number):Awaitable<Recommendation>;
   delete(id:string):Awaitable<void>;
   source(id:string):Awaitable<{data:Buffer;mimeType:"image/png"|"image/jpeg"}>;
   prepareUpload?(input:UploadRequest):Promise<SignedUpload>;
@@ -46,6 +46,11 @@ export function confirmedFields(input:Fields):Fields {
   const fields=normalizeFields(fieldsSchema.parse(input));
   if(!fields.item)throw new AppError("ITEM_REQUIRED","Add the place name to save these details.");
   return fields;
+}
+// Keep unselected positive suggestions durable after confirming the primary recommendation.
+export function remainingCandidates(record: Pick<Recommendation,"candidates"|"method">, selected?:number):Candidate[] {
+  if(selected!==undefined&&(!Number.isInteger(selected)||selected<0||selected>=record.candidates.length||record.method==="manual"))throw new AppError("INVALID_CANDIDATE","This suggestion changed. Reload the record and choose it again.",409,true);
+  return record.candidates.filter((candidate,index)=>index!==selected&&candidate.positive&&!!candidate.fields.item);
 }
 // One clear, positive recommendation is saved as it is. Anything else waits for a person to review it.
 export function settle(candidates:Candidate[]):Pick<Recommendation,"fields"|"candidates"|"status"|"index_status"|"method"> {
@@ -109,10 +114,10 @@ export class LocalStore implements Store {
       return this.public(r);
     });
   }
-  update(id:string,revision:number,input:Fields):Recommendation {
+  update(id:string,revision:number,input:Fields,candidateIndex?:number):Recommendation {
     const fields=confirmedFields(input);
     return this.transaction(()=>{
-      const r=this.requireRevision(id,revision);r.fields=fields;r.revision++;r.status="ready";r.index_status="ready";r.method="manual";r.candidates=[];r.error=null;r.lease=null;r.updated_at=new Date().toISOString();this.write(r);return this.public(r);
+      const r=this.requireRevision(id,revision);r.candidates=remainingCandidates(r,candidateIndex);r.fields=fields;r.revision++;r.status="ready";r.index_status="ready";r.method="manual";r.error=null;r.lease=null;r.updated_at=new Date().toISOString();this.write(r);return this.public(r);
     });
   }
   private requireRevision(id:string,revision:number):Stored {

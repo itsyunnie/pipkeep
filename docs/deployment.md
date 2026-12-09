@@ -22,7 +22,7 @@ Four inspected app screenshots are in the [Final evidence folder](evidence/final
 
 At `1b551e3`, a separate live quota check used only the disposable account's authenticated session: after two actual extractions, 18 direct quota RPC claims brought its configured daily allowance to 20. One extraction endpoint request then returned **429 / EXTRACTION_LIMIT**, kept the original note and fields, and left usage at 20. The RPC claims did not call a model. This verifies the endpoint limit separately from the earlier counter-persistence test; it was not a new post-redeploy 429 run.
 
-Still open: production sign-up and human browser acceptance in #30. These automated and agent-operated checks do not replace the teammates' own browser flows or the five-user study.
+On December 8, Yiyun completed app sign-up and her nine-step browser flow, including the original 6.30 MB fictional screenshot. [Her #30 record](https://github.com/itsyunnie/pipkeep/issues/30#issuecomment-7534344283) is separate from the automated isolation and redeploy checks above. Yuxuan’s own run and the five-user study remain unrecorded.
 
 ## Study environments
 

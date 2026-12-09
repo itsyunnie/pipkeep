@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { Store } from "../lib/store";
 import { emptyFields, type Fields } from "../lib/types";
 import { EMBEDDING_DIMENSIONS } from "../lib/embeddings";
+import { saveAdditionalCandidate } from "../lib/candidates";
 
 // What every store has to do, whichever database is behind it.
 // Each test starts with two empty libraries that belong to two different owners.
@@ -125,6 +126,48 @@ export function storeContract(name: string, open: () => Libraries | Promise<Libr
       expect(end.status).toBe("needs_review");
       expect(end.fields).toEqual(emptyFields());
       expect(end.candidates).toEqual([{ fields, positive: false, evidence: "Avoid" }]);
+    });
+
+    it("keeps other positive suggestions after confirming one, reopening and editing it", async () => {
+      const r = await ana.create(capture()), p = await ana.beginProcess(r.id, 1);
+      const second = { fields: { ...fields, item: "Second Cafe" }, positive: true, evidence: "Also try Second Cafe" };
+      const end = await ana.finishProcess(r.id, p.record.revision, p.token, [{ fields, positive: true, evidence: "Try Juniper" }, second, { fields: { ...fields, item: "Avoided Bar" }, positive: false, evidence: "Avoid it" }]);
+      const saved = await ana.update(end.id, end.revision, fields, 0);
+      expect(saved.candidates).toEqual([second]);
+      expect((await ana.get(saved.id)).candidates).toEqual([second]);
+      const edited = await ana.update(saved.id, saved.revision, { ...fields, reason: "My correction" });
+      expect(edited.candidates).toEqual([second]);
+      expect(edited.source).toEqual(r.source);
+      await failure(() => ana.update(edited.id, saved.revision, fields, 0)).toThrow("changed");
+      await failure(() => ana.update(edited.id, edited.revision, fields, 0)).toThrow("suggestion changed");
+      expect(await ana.get(edited.id)).toEqual(edited);
+    });
+
+    it("saves an additional suggestion idempotently across retries, reopening and parent edits", async () => {
+      const r = await ana.create({ ...capture(), is_sample: true }), p = await ana.beginProcess(r.id, 1);
+      const second = { fields: { ...fields, item: "Second Cafe" }, positive: true, evidence: "Also try Second Cafe" };
+      const end = await ana.finishProcess(r.id, p.record.revision, p.token, [{ fields, positive: true, evidence: "Try Juniper" }, second]);
+      const saved = await ana.update(end.id, end.revision, fields, 0);
+      const copies = await Promise.all([1, 2].map(() => saveAdditionalCandidate(ana, saved.id, saved.revision, 0)));
+      expect(copies[0].id).toBe(copies[1].id);
+      expect(copies[0].source).toEqual(saved.source);
+      expect(copies[0].fields).toEqual(second.fields);
+      expect(copies[0].is_sample).toBe(true);
+      const child = await ana.update(copies[0].id, copies[0].revision, { ...second.fields, reason: "My later correction" });
+      const parent = await ana.update(saved.id, saved.revision, { ...fields, reason: "Primary correction" });
+      expect(await saveAdditionalCandidate(ana, parent.id, parent.revision, 0)).toEqual(child);
+      expect(await ana.list()).toHaveLength(2);
+      await failure(() => saveAdditionalCandidate(ana, parent.id, saved.revision, 0)).toThrow("changed");
+      await failure(() => saveAdditionalCandidate(ben, parent.id, parent.revision, 0)).toThrow("not be found");
+      expect(await ben.list()).toEqual([]);
+    });
+
+    it("rejects nonexistent selections without changing a record or creating another", async () => {
+      const r = await ana.create(capture());
+      await failure(() => ana.update(r.id, r.revision, fields, 7)).toThrow("suggestion changed");
+      expect(await ana.get(r.id)).toEqual(r);
+      await failure(() => saveAdditionalCandidate(ana, r.id, r.revision, 0)).toThrow("positive suggestion");
+      expect(await ana.list()).toHaveLength(1);
     });
 
     it("never overwrites manual corrections with late extraction", async () => {

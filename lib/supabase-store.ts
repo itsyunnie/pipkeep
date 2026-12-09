@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { CloudSources, ownedUpload, type UploadedImage, type UploadRequest } from "./cloud-storage";
 import { AppError } from "./validation";
 import type { Candidate, Fields, Recommendation } from "./types";
-import { LEASE_MS, confirmedFields, prepareCapture, settle, type CaptureInput, type Store, type VectorInput } from "./store";
+import { LEASE_MS, confirmedFields, prepareCapture, remainingCandidates, settle, type CaptureInput, type Store, type VectorInput } from "./store";
 
 // One row of public.recommendations (see supabase/migrations).
 type Row = {
@@ -137,10 +137,10 @@ export class SupabaseStore implements Store {
     return toRecord(data);
   }
 
-  async update(id: string, revision: number, input: Fields): Promise<Recommendation> {
+  async update(id: string, revision: number, input: Fields, candidateIndex?: number): Promise<Recommendation> {
     const fields = confirmedFields(input);
-    await this.current(id, revision);
-    const row = await this.swap(id, revision, { fields, status: "ready", index_status: "ready", method: "manual", candidates: [], error: null, lease_token: null, lease_expires_at: null });
+    const previous = await this.current(id, revision);
+    const row = await this.swap(id, revision, { fields, status: "ready", index_status: "ready", method: "manual", candidates: remainingCandidates(previous, candidateIndex), error: null, lease_token: null, lease_expires_at: null });
     if (!row) throw stale();
     return toRecord(row);
   }

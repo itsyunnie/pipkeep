@@ -104,3 +104,53 @@ input::placeholder,textarea::placeholder { color:#7e7489; }
   .filter-chip,.breadcrumb,.record-location,.recommender,.source-kind,.record-count,.detail-meta { font-size:14px; }
   .search-explainer { flex-direction:column; gap:2px; }
 }
+
+/* The home page: search is always there, with its explanation and privacy note in one short paragraph. */
+p.search-explainer { display:block; margin:10px 2px 0; max-width:780px; line-height:1.55; text-wrap:pretty; }
+p.search-explainer span,p.search-explainer span:last-child { white-space:normal; color:inherit; font-size:inherit; }
+.search-bar { scroll-margin-top:14px; }
+.page-heading p { max-width:640px; text-wrap:pretty; }
+.first-use { margin-top:24px; }
+.first-use h2 { margin-bottom:24px; }
+.first-use-steps { margin-top:0; padding-top:0; border-top:0; }
+.first-use-steps b { color:var(--ink); font-weight:650; }
+.ai-filled { display:inline-flex; align-items:center; gap:5px; color:var(--plum-dark); background:var(--lavender); border-radius:999px; padding:3px 10px; font-size:14px; }
+@media(max-width:650px) {
+  /* The tabs already say where you are. */
+  .breadcrumb { display:none; }
+  .topbar { justify-content:flex-end; height:auto; min-height:40px; padding-top:6px; padding-bottom:6px; }
+  .first-use-steps { margin-top:0; padding-top:0; }
+  .ai-filled { font-size:14px; }
+  /* A returning reader knows what the library is for; give the room to the search box and the cards. */
+  .page-heading-returning p { display:none; }
+  .page-heading-returning { margin-bottom:18px; }
+  /* Cancel and Save stay in reach while the note and screenshot scroll behind them. */
+  .dialog-actions { position:sticky; bottom:0; background:white; z-index:1; margin-top:18px; padding-top:14px; padding-bottom:14px; }
+  .dialog-actions .button { flex:1; }
+  /* The notice reads as a sentence with its link underneath, not a narrow column beside the link. */
+  .incomplete-notice { align-items:flex-start; }
+  .incomplete-notice p { flex:1 1 220px; }
+  .incomplete-notice .text-link { margin-left:28px; }
+}
+
+/* Record dialog: once AI has filled the details, reading again is a quiet link, not the main button. */
+.extraction-again { display:flex; flex-wrap:wrap; align-items:center; gap:2px 12px; }
+.extraction-again .text-link { margin-left:0; padding-left:0; white-space:nowrap; }
+.extraction-again .text-link:disabled { opacity:.55; cursor:not-allowed; }
+.extraction-again>span { margin-top:0; }
+/* A message with several suggestions: which one is chosen, and the others once it is saved. */
+.candidates-hint { font-size:14px; line-height:1.5; color:var(--muted); margin:0 0 8px; }
+.candidate-chosen { border-color:var(--plum); background:var(--lavender); box-shadow:0 0 0 1px var(--plum) inset; }
+.also-here { margin-top:18px; }
+.also-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #eee9f3; }
+.also-item:first-of-type { border-top:0; }
+.also-item>div { min-width:0; }
+.also-item>div>span { font-weight:600; font-size:14px; color:var(--ink); }
+.also-item p { font-size:14px; line-height:1.5; color:var(--muted); margin-top:2px; }
+.also-item .button { flex:none; min-height:40px; padding:8px 14px; font-size:14px; }
+.also-saved { display:inline-flex; align-items:center; gap:6px; flex:none; color:#66854d; font-size:14px; }
+@media(max-width:650px) {
+  .also-item { flex-direction:column; align-items:stretch; }
+  .also-item .button { width:100%; min-height:44px; font-size:15px; }
+  .candidates-hint,.also-item p,.also-saved { font-size:15px; }
+}

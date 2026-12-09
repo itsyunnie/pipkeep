@@ -1,16 +1,54 @@
 import { test,expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { emptyFields } from "../lib/types";
+import { LocalStore } from "../lib/store";
 
-test("an empty library explains what to do and offers one way to start",async({page})=>{
+test("an empty library shows the way in: one add button, the search box and three steps",async({page})=>{
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Start with something a friend sent you."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Nothing saved yet. Here is how it works."})).toBeVisible();
   await expect(page.getByRole("list",{name:"How it works"}).getByRole("listitem")).toHaveCount(3);
-  // One button, and nothing to search or filter until something is saved.
+  // One button to add, and the search box is already where it will be later.
   await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(1);
-  await expect(page.getByRole("search")).toHaveCount(0);
+  await expect(page.getByRole("search")).toBeVisible();
+  await expect(page.getByRole("group",{name:"Filter by category"})).toHaveCount(0);
+  // A search here answers like any other search, then the steps come back.
+  await page.getByRole("textbox",{name:"Search recommendations"}).fill("ramen");
+  await page.getByRole("button",{name:"Search",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"No matching recommendations yet."})).toBeVisible();
+  await page.getByRole("button",{name:"Clear search",exact:true}).last().click();
+  await expect(page.getByRole("heading",{name:"Nothing saved yet. Here is how it works."})).toBeVisible();
   await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"Add recommendation",exact:true})).toBeVisible();
   await expect(page.getByLabel("Original note",{exact:true})).toBeVisible();
+});
+
+test("on a phone the save button and the search results stay in view",async({page,request})=>{
+  const name=`Phone Cafe ${Date.now()}`;
+  const created=await request.post("/api/recommendations",{data:{capture_id:randomUUID(),note:`Leo: ${name} has quiet tables`,fields:{...emptyFields(),item:name}}});
+  const {record}=await created.json();
+  try {
+    await page.setViewportSize({width:375,height:667});
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await expect(page.getByRole("button",{name:"Save original",exact:true})).toBeInViewport();
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await page.getByRole("textbox",{name:"Search recommendations"}).fill(name);
+    await page.getByRole("button",{name:"Search",exact:true}).click();
+    // The whole card, not a sliver at the bottom edge.
+    await expect(page.getByRole("button",{name:`Open ${name}`})).toBeInViewport({ratio:0.9});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  } finally { await request.delete(`/api/recommendations/${record.id}`); }
+});
+
+test("the To organize tab explains itself and leaves adding and searching to the library",async({page})=>{
+  await page.goto("/");
+  await page.getByRole("button",{name:/To organize/}).click();
+  await expect(page.getByRole("heading",{name:"Waiting for your details."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Nothing is waiting."})).toBeVisible();
+  await expect(page.getByRole("search")).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"Add recommendation",exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:"Open your library"}).click();
+  await expect(page.getByRole("search")).toBeVisible();
 });
 
 test("note capture, durable reload, field edit, search, source and deletion",async({page})=>{
@@ -188,10 +226,84 @@ test("with AI connected, a new capture is read automatically; reopening it does 
   expect(calls).toBe(1);
   await page.getByRole("button",{name:"Done",exact:true}).click();
   await page.getByRole("button",{name:/Stubbed Noodle Bar/}).first().click();
-  await expect(page.getByRole("button",{name:"Extract from original"})).toBeVisible();
+  // Once AI has filled the record, reading again is a quiet link and the main button is gone.
+  await expect(page.getByRole("button",{name:"Read the original again"})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Extract from original"})).toHaveCount(0);
   expect(calls).toBe(1);
   await page.getByRole("button",{name:"Delete recommendation"}).click();
   await page.getByRole("button",{name:"Delete permanently"}).click();
+});
+
+test("other suggestions survive reopening and retry an interrupted save without duplicating",async({page,request},testInfo)=>{
+  const tag=Date.now();
+  const first=`First Cafe ${tag}`, second=`Second Diner ${tag}`, warning=`Avoided Bar ${tag}`;
+  const directory=testInfo.config.webServer?.env?.PIPKEEP_DATA_DIR;
+  if(!directory)throw new Error("This local test needs the configured isolated data directory");
+  const store=new LocalStore(directory);
+  await page.route("**/api/config",route=>route.fulfill({json:{mode:"local",ai_enabled:true,search_mode:"keyword",storage:"sqlite"}}));
+  await page.route("**/api/recommendations/*/process",async route=>{
+    const id=route.request().url().split("/").at(-2)!;
+    const record=store.get(id), lease=store.beginProcess(id,record.revision);
+    const candidate=(item:string,positive:boolean)=>({fields:{...emptyFields(),item,recommender:"Sam"},positive,evidence:`Sam mentioned ${item}`});
+    // Only the model is stubbed. Candidate persistence and subsequent requests use the real store/routes.
+    const extracted=store.finishProcess(id,lease.record.revision,lease.token,[candidate(first,true),candidate(second,true),candidate(warning,false)]);
+    await route.fulfill({json:{record:extracted}});
+  });
+  let release!:()=>void, inserted!:()=>void;
+  const delayed=new Promise<void>(resolve=>{release=resolve;}), committed=new Promise<void>(resolve=>{inserted=resolve;});
+  let attempts=0;
+  await page.route("**/api/recommendations/*/candidates",async route=>{
+    if(++attempts!==1)return route.continue();
+    const response=await route.fetch();
+    expect(response.status()).toBe(201);
+    inserted();await delayed;
+    await route.fulfill({status:503,json:{error:{message:"Synthetic lost-response fixture"}}});
+  });
+  try {
+    await page.goto("/");
+    await page.getByRole("button",{name:"Add recommendation",exact:true}).click();
+    await page.getByLabel("Original note",{exact:true}).fill(`Sam: ${first} for coffee, ${second} for pancakes, skip ${warning}.`);
+    await page.getByRole("button",{name:"Save original",exact:true}).click();
+    const dialog=page.getByRole("dialog");
+    await expect(dialog.getByText("This message has 3 suggestions. Choose one for this record.")).toBeVisible();
+    await expect(dialog.getByText("After you save it, you can save the others too.")).toBeVisible();
+    await dialog.getByRole("button",{name:new RegExp(first)}).click();
+    await expect(dialog.getByRole("button",{name:new RegExp(first)})).toHaveAttribute("aria-pressed","true");
+    await expect(dialog.getByLabel("Place or recommendation")).toHaveValue(first);
+    await dialog.getByRole("button",{name:"Save details",exact:true}).click();
+    // The other recommendation is offered; the warning is not.
+    const also=dialog.getByRole("group",{name:"Also in this message"});
+    await expect(also).toContainText(second);
+    await expect(also).not.toContainText(warning);
+    await dialog.getByRole("button",{name:"Done",exact:true}).click();
+    await page.reload();
+    await page.getByRole("button",{name:`Open ${first}`,exact:true}).click();
+    await expect(also).toContainText(second);
+    await also.getByRole("button",{name:"Save this one too",exact:true}).click();
+    await committed;
+    for(const name of ["Close dialog","Done","Delete recommendation","Save details"])await expect(dialog.getByRole("button",{name,exact:true})).toBeDisabled();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    release();
+    await expect(dialog.getByRole("alert")).toContainText("Synthetic lost-response fixture");
+    await dialog.getByRole("button",{name:"Done",exact:true}).click();
+    await page.reload();
+    await page.getByRole("button",{name:`Open ${first}`,exact:true}).click();
+    await also.getByRole("button",{name:"Save this one too",exact:true}).click();
+    await expect(also.getByText("Saved to your library")).toBeVisible();
+    await expect(also.getByRole("button",{name:"Save this one too",exact:true})).toHaveCount(0);
+    const {items}=await (await request.get("/api/recommendations")).json();
+    const saved=items.filter((record:{fields:{item:string|null}})=>record.fields.item===first||record.fields.item===second);
+    expect(saved).toHaveLength(2);
+    // Both keep the same original message, and the second one keeps its own details.
+    expect(new Set(saved.map((record:{source:{original_note:string}})=>record.source.original_note)).size).toBe(1);
+    expect(saved.find((record:{fields:{item:string|null}})=>record.fields.item===second).fields.recommender).toBe("Sam");
+  } finally {
+    release();
+    const {items}=await (await request.get("/api/recommendations")).json();
+    for (const record of items) if (record.source.original_note?.includes(String(tag))) await request.delete(`/api/recommendations/${record.id}`);
+    store.close();
+  }
 });
 
 for (const editing of ["none", "draft", "saved"] as const) {
